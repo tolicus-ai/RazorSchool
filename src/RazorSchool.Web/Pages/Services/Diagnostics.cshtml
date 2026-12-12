@@ -1,0 +1,187 @@
+@page
+@model RazorSchool.Web.Pages.Services.DiagnosticsModel
+@using System.Diagnostics
+@using RazorSchool.Web.Pages.Services
+@{
+    ViewData["Title"] = "Logging & tracing";
+}
+
+<h1>Logging &amp; tracing</h1>
+<p class="lead">
+    <strong>Logs</strong> tell you what happened; <strong>traces</strong> tell you where the time went and how one request
+    flowed through the code. Both are built into .NET; OpenTelemetry collects and exports them.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-fingerprint me-2" aria-hidden="true"></i>This request</div>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item">Trace id<br /><code data-testid="current-trace-id">@Model.CurrentTraceId</code></li>
+                <li class="list-group-item">Span id<br /><code>@Model.CurrentSpanId</code></li>
+            </ul>
+            <div class="card-body small text-body-secondary">The same trace id is printed in the footer of every page.</div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>Create an interesting trace</div>
+            <div class="card-body">
+                <p class="small">Runs <code>ReportGenerator</code>: a database query and three nested custom spans.</p>
+                <form method="post" asp-page-handler="Report" class="d-flex gap-2">
+                    <button class="btn btn-primary" type="submit" name="fail" value="false" data-testid="run-report">Run report</button>
+                    <button class="btn btn-outline-danger" type="submit" name="fail" value="true">Run and fail</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-journal-text me-2" aria-hidden="true"></i>Write a log entry</div>
+            <div class="card-body">
+                <form method="post" asp-page-handler="Log">
+                    <div class="mb-2">
+                        <label asp-for="LogMessage" class="form-label small">Message</label>
+                        <input asp-for="LogMessage" class="form-control form-control-sm" />
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="LogLevel" class="form-label small">Level</label>
+                        <select asp-for="LogLevel" class="form-select form-select-sm"
+                                asp-items="@(new SelectList(DiagnosticsModel.SelectableLevels))"></select>
+                    </div>
+                    <button class="btn btn-sm btn-outline-primary" type="submit" data-testid="write-log">Write log</button>
+                </form>
+            </div>
+        </div>
+
+        <form method="post" asp-page-handler="Clear">
+            <button class="btn btn-sm btn-outline-secondary" type="submit">Clear recorded spans and logs</button>
+        </form>
+    </div>
+
+    <div class="col-lg-8">
+        @if (Model.SelectedTrace.Count > 0)
+        {
+            <div class="card mb-4 border-primary" data-testid="selected-trace">
+                <div class="card-header bg-primary-subtle">
+                    <i class="bi bi-bezier2 me-2" aria-hidden="true"></i>Trace <code>@Model.TraceId</code>
+                    <a class="float-end small" asp-page="/Services/Diagnostics">close</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 small align-middle">
+                        <thead><tr><th>Span</th><th>Source</th><th class="text-end">Duration</th><th>Tags</th></tr></thead>
+                        <tbody>
+                            @foreach (var node in Model.SelectedTrace)
+                            {
+                                var span = node.Span;
+                                <tr>
+                                    <td class="text-nowrap @(span.Status == ActivityStatusCode.Error ? "span-error" : null)">
+                                        <span class="span-indent" style="width: @(node.Depth * 1.25)rem"></span>
+                                        @(node.Depth > 0 ? "└ " : "")@span.Name
+                                        @if (span.Status == ActivityStatusCode.Error)
+                                        {
+                                            <i class="bi bi-x-octagon-fill" aria-label="error"></i>
+                                        }
+                                    </td>
+                                    <td><code>@span.Source</code></td>
+                                    <td class="text-end text-nowrap">@span.Duration.TotalMilliseconds.ToString("0.0") ms</td>
+                                    <td>
+                                        @foreach (var tag in span.Tags.Take(4))
+                                        {
+                                            <span class="badge text-bg-light border fw-normal tag-badge" title="@tag.Key=@tag.Value">@tag.Key=@tag.Value</span>
+                                        }
+                                        @foreach (var evt in span.Events)
+                                        {
+                                            <span class="badge text-bg-warning fw-normal">event: @evt</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-activity me-2" aria-hidden="true"></i>Recent traces (newest first)</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0 small align-middle" data-testid="recent-traces">
+                    <thead><tr><th>Root span</th><th class="text-end">Spans</th><th class="text-end">Duration</th><th>Trace id</th></tr></thead>
+                    <tbody>
+                        @foreach (var trace in Model.RecentTraces)
+                        {
+                            <tr class="@(trace.TraceId == Model.TraceId ? "table-primary" : null)">
+                                <td class="@(trace.HasError ? "span-error" : null)">@trace.RootName</td>
+                                <td class="text-end">@trace.SpanCount</td>
+                                <td class="text-end text-nowrap">@trace.Duration.TotalMilliseconds.ToString("0.0") ms</td>
+                                <td><a asp-route-traceId="@trace.TraceId"><code>@(trace.TraceId[..12])...</code></a></td>
+                            </tr>
+                        }
+                        @if (Model.RecentTraces.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-body-secondary">No traces recorded yet. Browse a few pages, then come back.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-journal-text me-2" aria-hidden="true"></i>Recent log entries (in-memory provider)</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 small align-middle" data-testid="recent-logs">
+                    <thead><tr><th>Time</th><th>Level</th><th>Category</th><th>Message</th></tr></thead>
+                    <tbody>
+                        @foreach (var entry in Model.RecentLogs)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@entry.TimestampUtc.ToString("HH:mm:ss.fff")</td>
+                                <td><span class="badge @DiagnosticsModel.LevelCss(entry.Level)">@entry.Level</span></td>
+                                <td><code title="@entry.Category">@DiagnosticsModel.ShortCategory(entry.Category)</code></td>
+                                <td>
+                                    @entry.Message
+                                    @if (entry.Exception is not null)
+                                    {
+                                        <div class="text-danger">@entry.Exception</div>
+                                    }
+                                    @if (entry.TraceId is not null)
+                                    {
+                                        <a class="d-block" asp-route-traceId="@entry.TraceId">trace @(entry.TraceId[..8])...</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<explain title="Structured logging with ILogger" icon="journal-code">
+    <ul>
+        <li>Ask for <code>ILogger&lt;T&gt;</code> in a constructor; <code>T</code> becomes the <em>category</em> used for filtering in <code>appsettings.json</code>.</li>
+        <li>Use message templates: <code>logger.LogInformation("Course {CourseId} created", id)</code>. <code>CourseId</code> is stored as a property, not just text.</li>
+        <li>The services in this project use <code>[LoggerMessage]</code> partial methods: source-generated, allocation-free logging (see <code>CourseService</code>).</li>
+        <li>Logging providers decide where entries go: console, debug window, OpenTelemetry... This page reads them from
+            <code>InMemoryLoggerProvider</code>, a custom provider registered in DI. Every entry also records the current trace id.</li>
+    </ul>
+</explain>
+
+<explain title="Distributed tracing with Activity and OpenTelemetry" icon="bezier2">
+    <ul>
+        <li>A <em>trace</em> is the whole journey of one request; it consists of <em>spans</em> (in .NET: <code>Activity</code>), each with a start, a duration, a parent, tags and events.</li>
+        <li>ASP.NET Core starts a span for every request. Our code adds child spans with
+            <code>Telemetry.ActivitySource.StartActivity("Report.Render")</code> and marks failures with <code>SetStatus(ActivityStatusCode.Error)</code>.</li>
+        <li>OpenTelemetry (configured in <code>AddRazorSchoolTelemetry</code>) listens to those sources. A custom processor,
+            <code>RecordingProcessor</code>, copies finished spans into the <code>TraceRecorder</code> singleton shown here.</li>
+        <li>Set <code>OTEL_EXPORTER_OTLP_ENDPOINT</code> (for example to the .NET Aspire dashboard or Jaeger) and the same traces,
+            logs and metrics are exported there. Set <code>Telemetry:ConsoleExporter</code> to <code>true</code> to print spans to the console.</li>
+    </ul>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Diagnostics/ReportGenerator.cs" />
+<source-view path="Diagnostics/Telemetry.cs" />
+<source-view path="Diagnostics/TraceRecorder.cs" />
+<source-view path="Diagnostics/InMemoryLogging.cs" />
+<source-view path="Pages/Services/Diagnostics.cshtml.cs" />

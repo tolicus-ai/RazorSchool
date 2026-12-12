@@ -1,0 +1,22 @@
+@page
+@model RazorSchool.Web.Pages.Admin.Courses.CreateModel
+@{
+    ViewData["Title"] = "New course";
+}
+
+<h1>New course</h1>
+
+<form method="post" class="card" novalidate data-testid="course-form">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <partial name="_CourseForm" for="Input" />
+    </div>
+    <div class="card-footer d-flex gap-2">
+        <button type="submit" class="btn btn-success">Create course</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

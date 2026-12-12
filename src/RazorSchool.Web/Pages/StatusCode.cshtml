@@ -1,0 +1,27 @@
+@page
+@model StatusCodeModel
+@{
+    ViewData["Title"] = $"{Model.Code} {Model.Title}";
+}
+
+<div class="text-center py-4">
+    <div class="display-1 fw-bold text-body-tertiary" data-testid="status-code">@Model.Code</div>
+    <h1 class="h2">@Model.Title</h1>
+    <p class="lead">@Model.Description</p>
+    @if (Model.OriginalPath is not null)
+    {
+        <p class="text-body-secondary">Requested: <code>@Model.OriginalPath</code></p>
+    }
+    <a class="btn btn-primary" asp-page="/Index">Back to the home page</a>
+</div>
+
+<explain title="How this page works">
+    <p>
+        <code>app.UseStatusCodePagesWithReExecute("/StatusCode", "?code={0}")</code> in <code>Program.cs</code> watches every
+        response. When one ends with a 4xx/5xx status and an empty body, it runs the pipeline again for this page,
+        passing the code in the query string. The browser still receives the original status code, which matters
+        for search engines and API clients.
+    </p>
+</explain>
+
+<source-view path="Pages/StatusCode.cshtml.cs" />

@@ -1,0 +1,77 @@
+@page
+@model RazorSchool.Web.Pages.Admin.Courses.IndexModel
+@{
+    ViewData["Title"] = "Manage courses";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="mb-0">Manage courses</h1>
+    <a class="btn btn-success" asp-page="Create" data-testid="create-course"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New course</a>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-3" role="search">
+    <input asp-for="Search" class="form-control" placeholder="Filter by title or summary" aria-label="Filter courses" />
+    <button class="btn btn-outline-primary" type="submit">Filter</button>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle" data-testid="admin-course-table">
+        <thead>
+            <tr>
+                <th>Title</th>
+                <th>Level</th>
+                <th class="text-end">Hours</th>
+                <th class="text-end">Enrolled</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var course in Model.Results.Items)
+            {
+                <tr>
+                    <td><a asp-page="/Courses/Details" asp-route-id="@course.Id">@course.Title</a></td>
+                    <td><level-badge level="@course.Level" /></td>
+                    <td class="text-end">@course.DurationHours</td>
+                    <td class="text-end">@course.EnrollmentCount</td>
+                    <td>
+                        @if (course.IsPublished)
+                        {
+                            <span class="badge text-bg-success">Published</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Draft</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        @* Relative page names: "Edit" means the Edit page in the same folder. *@
+                        <a class="btn btn-sm btn-outline-primary" asp-page="Edit" asp-route-id="@course.Id" aria-label="Edit @course.Title"><i class="bi bi-pencil"></i></a>
+                        <a class="btn btn-sm btn-outline-danger" asp-page="Delete" asp-route-id="@course.Id" aria-label="Delete @course.Title"><i class="bi bi-trash"></i></a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pager" model="Model.Pager" />
+
+<explain title="A classic CRUD screen set" icon="pencil-square">
+    <p>Four pages in <code>Pages/Admin/Courses</code>, each with a single job:</p>
+    <ul>
+        <li><strong>Index</strong> (this page) - lists every course, drafts included, with paging.</li>
+        <li><strong>Create</strong> - an empty form; <code>OnPostAsync</code> validates and calls <code>CreateAsync</code>.</li>
+        <li><strong>Edit/{id}</strong> - loads the course into the form; saving uses EF Core change tracking, so only changed columns are updated.</li>
+        <li><strong>Delete/{id}</strong> - a confirmation page. Deleting is a POST, never a link: links can be followed by crawlers or prefetchers.</li>
+    </ul>
+    <p class="mb-0">Create and Edit share their fields through the partial <code>_CourseForm.cshtml</code>.</p>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Admin/Courses/Index.cshtml.cs" />
+<source-view path="Pages/Admin/Courses/Create.cshtml.cs" />
+<source-view path="Pages/Admin/Courses/Edit.cshtml.cs" />
+<source-view path="Pages/Admin/Courses/Delete.cshtml.cs" />
+<source-view path="Pages/Admin/Courses/_CourseForm.cshtml" />
+<source-view path="Services/Courses/CourseContracts.cs" />

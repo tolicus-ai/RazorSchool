@@ -1,0 +1,28 @@
+@model RazorSchool.Web.Services.Stats.SiteStats
+<div class="row row-cols-2 row-cols-md-4 g-3 site-stats" data-testid="site-stats">
+    <div class="col">
+        <div class="stat-tile">
+            <div class="stat-value" data-stat="courses">@Model.PublishedCourses</div>
+            <div class="stat-label">Published courses</div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-tile">
+            <div class="stat-value" data-stat="members">@Model.Members</div>
+            <div class="stat-label">Members</div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-tile">
+            <div class="stat-value" data-stat="enrollments">@Model.Enrollments</div>
+            <div class="stat-label">Enrollments</div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="stat-tile">
+            <div class="stat-value" data-stat="files">@Model.Files</div>
+            <div class="stat-label">Uploaded files</div>
+        </div>
+    </div>
+</div>
+<p class="small text-body-secondary mt-2 mb-0">Rendered by the <code>SiteStats</code> view component at @Model.GeneratedAtUtc.ToString("HH:mm:ss") UTC.</p>

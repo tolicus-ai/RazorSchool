@@ -1,0 +1,32 @@
+@* User is the ClaimsPrincipal of the current request, built from the auth cookie. *@
+<ul class="navbar-nav align-items-xl-center text-nowrap">
+    @if (User.IsSignedIn())
+    {
+        @if (User.IsInRole(Roles.Admin))
+        {
+            <li class="nav-item">
+                <a class="nav-link" asp-page="/Admin/Index"><i class="bi bi-speedometer2" aria-hidden="true"></i> Admin</a>
+            </li>
+        }
+        <li class="nav-item">
+            <a class="nav-link" asp-page="/Members/Index" data-testid="nav-user">
+                <i class="bi bi-person-circle" aria-hidden="true"></i> @User.GetDisplayName()
+            </a>
+        </li>
+        <li class="nav-item">
+            @* Sign-out changes state, so it is a POST with an anti-forgery token, never a link. *@
+            <form method="post" asp-page="/Account/Logout" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-light ms-xl-2">Sign out</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-page="/Account/Register">Register</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-sm btn-light ms-xl-2" asp-page="/Account/Login">Sign in</a>
+        </li>
+    }
+</ul>

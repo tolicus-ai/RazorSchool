@@ -1,0 +1,113 @@
+@page
+@model RazorSchool.Web.Pages.Members.Files.IndexModel
+@using RazorSchool.Web.Pages.Members.Files
+@using RazorSchool.Web.Services.Files
+@{
+    ViewData["Title"] = "File uploads";
+    var isAdmin = User.IsInRole(Roles.Admin);
+}
+
+<h1>File uploads</h1>
+<p class="lead">
+    Upload images, PDFs or text files. They are stored outside <code>wwwroot</code> and every download goes through a
+    page handler that checks you are allowed to have the file.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        @* enctype="multipart/form-data" is required to send files; without it only the file NAME is posted. *@
+        <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="card card-body" novalidate data-testid="upload-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Upload.File" class="form-label">File</label>
+                <input asp-for="Upload.File" class="form-control" accept="@Model.AcceptAttribute" />
+                <span asp-validation-for="Upload.File" class="small" data-testid="upload-error"></span>
+                <div class="form-text">
+                    Up to @FileValidator.FormatSize(Model.Options.MaxFileSizeBytes);
+                    allowed: @string.Join(", ", Model.Options.AllowedExtensions).
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Upload.Description" class="form-label">Description (optional)</label>
+                <input asp-for="Upload.Description" class="form-control" />
+                <span asp-validation-for="Upload.Description" class="small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>Upload</button>
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h5 mb-0">@(Model.All && isAdmin ? "All files (admin view)" : "My files")</h2>
+            @if (isAdmin)
+            {
+                <a class="small" asp-route-all="@(!Model.All)">@(Model.All ? "Show only mine" : "Show everybody's files")</a>
+            }
+        </div>
+        @if (Model.Files.Count == 0)
+        {
+            <p class="text-body-secondary" data-testid="no-files">No files yet.</p>
+        }
+        else
+        {
+            <ul class="list-group" data-testid="file-list">
+                @foreach (var file in Model.Files)
+                {
+                    <li class="list-group-item d-flex gap-3 align-items-center">
+                        @if (IndexModel.IsImage(file))
+                        {
+                            <img src="@Url.Page("/Members/Files/Index", "Preview", new { id = file.Id })" alt="" width="48" height="48" class="rounded object-fit-cover border" />
+                        }
+                        else
+                        {
+                            <i class="bi bi-file-earmark-text fs-2 text-body-secondary" aria-hidden="true"></i>
+                        }
+                        <div class="flex-grow-1 text-break">
+                            <a asp-page-handler="Download" asp-route-id="@file.Id" data-testid="file-link">@file.OriginalName</a>
+                            <div class="small text-body-secondary">
+                                @FileValidator.FormatSize(file.SizeBytes) &middot; @file.UploadedAtUtc.ToString("d MMM yyyy HH:mm")
+                                @if (Model.All && isAdmin)
+                                {
+                                    <span>&middot; owner: @file.Owner?.DisplayName</span>
+                                }
+                                @if (file.Description is not null)
+                                {
+                                    <span class="d-block">@file.Description</span>
+                                }
+                            </div>
+                        </div>
+                        <form method="post" asp-page-handler="Delete" asp-route-id="@file.Id" asp-route-all="@Model.All">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Delete @file.OriginalName"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<explain title="Receiving a file" icon="cloud-arrow-up">
+    <ul class="mb-0">
+        <li>The form uses <code>enctype="multipart/form-data"</code>; the file binds to an <code>IFormFile</code> property.</li>
+        <li><code>[RequestSizeLimit]</code> and <code>[RequestFormLimits]</code> on the page model cap the request size, so nobody can fill the server's memory or disk.</li>
+        <li>The page passes a <em>stream</em> to <code>FileService</code>; the service never sees <code>IFormFile</code>, so it can be unit tested with a <code>MemoryStream</code>.</li>
+    </ul>
+</explain>
+
+<explain title="Never trust an upload" icon="shield-exclamation" variant="warning">
+    <ol class="mb-0">
+        <li><strong>Size</strong>: checked against <code>FileUploads:MaxFileSizeBytes</code> from configuration.</li>
+        <li><strong>Extension allow-list</strong>: only the listed types are accepted. The <code>accept</code> attribute only helps the user pick; it is not security.</li>
+        <li><strong>Content check</strong>: the first bytes ("magic numbers") must match the extension. A program renamed to <code>.png</code> is rejected.</li>
+        <li><strong>Our own file name on disk</strong>: a random GUID. The user's name is only stored in the database and HTML-encoded when displayed.</li>
+        <li><strong>Outside wwwroot</strong>: files in <code>App_Data/uploads</code> cannot be requested by URL; downloads run through
+            <code>OnGetDownloadAsync</code>, which checks the resource-based <code>FileOwner</code> policy and sends
+            <code>Content-Disposition: attachment</code> and <code>X-Content-Type-Options: nosniff</code>.</li>
+    </ol>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Members/Files/Index.cshtml.cs" />
+<source-view path="Services/Files/FileService.cs" />
+<source-view path="Services/Files/FileValidator.cs" />
+<source-view path="Security/FileOwnerAuthorizationHandler.cs" />

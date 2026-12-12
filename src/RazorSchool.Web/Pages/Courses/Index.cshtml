@@ -1,0 +1,88 @@
+@page
+@model RazorSchool.Web.Pages.Courses.IndexModel
+@using RazorSchool.Web.Services.Courses
+@{
+    ViewData["Title"] = "Course catalog";
+}
+
+<h1>Course catalog</h1>
+<p class="lead">
+    Search, filter, sort and page through the courses stored in SQLite. Everything happens on the server
+    with EF Core; the browser only sends a <code>GET</code> form.
+</p>
+
+@* method="get": the fields end up in the query string, e.g. /Courses?Search=razor&Level=1 *@
+<form method="get" class="row g-2 align-items-end mb-4" role="search" data-testid="catalog-filter">
+    <div class="col-md-5">
+        <label asp-for="Search" class="form-label">Search title or summary</label>
+        <input asp-for="Search" class="form-control" placeholder="e.g. razor, 100%, testing" />
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Level" class="form-label">Level</label>
+        <select asp-for="Level" class="form-select" asp-items="Html.GetEnumSelectList<CourseLevel>()">
+            <option value="">All levels</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="Sort" class="form-label">Sort by</label>
+        <select asp-for="Sort" class="form-select" asp-items="Html.GetEnumSelectList<CourseSort>()"></select>
+    </div>
+    <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Apply</button>
+    </div>
+</form>
+
+<p class="text-body-secondary" data-testid="result-summary">
+    @if (Model.Results.TotalCount == 0)
+    {
+        <span>No courses match your search.</span>
+    }
+    else
+    {
+        <span>Showing @Model.Results.FirstItemNumber-@Model.Results.LastItemNumber of @Model.Results.TotalCount courses.</span>
+    }
+    @if (User.IsInRole(Roles.Admin))
+    {
+        <span class="badge text-bg-secondary ms-2">Admin: draft courses included</span>
+    }
+</p>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3 mb-4">
+    @foreach (var course in Model.Results.Items)
+    {
+        <div class="col">
+            <partial name="_CourseCard" model="course" />
+        </div>
+    }
+</div>
+
+<partial name="_Pager" model="Model.Pager" />
+
+<explain title="How the query is built" icon="database">
+    <p>
+        <code>CourseService.SearchAsync</code> starts from <code>db.Courses</code> and adds one LINQ operator per option.
+        Until <code>CountAsync</code> or <code>ToListAsync</code> runs, nothing touches the database: an <code>IQueryable</code>
+        is only a description of a query, which EF Core translates into a single SQL statement.
+    </p>
+    <ul>
+        <li><code>AsNoTracking()</code> - read-only data, so EF Core skips change tracking (faster, less memory).</li>
+        <li><code>EF.Functions.Like</code> with escaping - searching for <code>100%</code> really looks for a percent sign.</li>
+        <li><code>Skip</code>/<code>Take</code> - paging happens in SQL (<code>LIMIT</code>/<code>OFFSET</code>), not in memory.</li>
+        <li><code>Select(c =&gt; new CourseListItem(...))</code> - a projection: only the needed columns are read, and the enrollment count becomes a sub-query.</li>
+    </ul>
+    <p class="mb-0">
+        The page number is called <code>pageNumber</code>, not <code>page</code>: in Razor Pages, <code>page</code> is a reserved route value holding the page path.
+    </p>
+</explain>
+
+<details class="source-view mb-3" data-testid="generated-sql">
+    <summary><i class="bi bi-filetype-sql me-2" aria-hidden="true"></i>The SQL EF Core generated for this page</summary>
+    <pre class="mb-0"><code class="language-sql">@Model.Sql</code></pre>
+</details>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Services/Courses/CourseService.cs" />
+<source-view path="Pages/Courses/Index.cshtml.cs" />
+<source-view path="Data/AppDbContext.cs" />
+<source-view path="Data/Configurations/EntityConfigurations.cs" />
+<source-view path="Models/Course.cs" />

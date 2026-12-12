@@ -1,0 +1,26 @@
+@page "{id:int}"
+@model RazorSchool.Web.Pages.Admin.Courses.DeleteModel
+@{
+    ViewData["Title"] = "Delete course";
+}
+
+<h1>Delete course</h1>
+
+<div class="alert alert-warning">
+    <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>
+    Are you sure you want to delete <strong>@Model.Course.Title</strong>? All enrollments in this course are deleted too.
+</div>
+
+<dl class="row">
+    <dt class="col-sm-3">Summary</dt>
+    <dd class="col-sm-9">@Model.Course.Summary</dd>
+    <dt class="col-sm-3">Level</dt>
+    <dd class="col-sm-9"><level-badge level="@Model.Course.Level" /></dd>
+    <dt class="col-sm-3">Duration</dt>
+    <dd class="col-sm-9">@Model.Course.DurationHours hours</dd>
+</dl>
+
+<form method="post" class="d-flex gap-2">
+    <button type="submit" class="btn btn-danger" data-testid="confirm-delete">Yes, delete it</button>
+    <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+</form>

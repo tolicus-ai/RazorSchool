@@ -1,0 +1,8 @@
+@* Shows a one-time TempData message set with TempData.SetStatus(...) before a redirect. *@
+@if (TempData.TakeStatus() is { } status)
+{
+    <div class="alert alert-@status.Kind.ToString().ToLowerInvariant() alert-dismissible fade show" role="alert" data-testid="status-message">
+        @status.Message
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

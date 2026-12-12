@@ -1,0 +1,173 @@
+@page
+@model RazorSchool.Web.Pages.Basics.RazorSyntaxModel
+@using Snippets = RazorSchool.Web.Pages.Basics.RazorSyntaxModel.Snippets
+@{
+    ViewData["Title"] = "Razor syntax";
+}
+
+<h1>Razor syntax</h1>
+<p class="lead">
+    Razor is HTML with C# mixed in. The <code>@@</code> character switches from HTML to C#;
+    Razor works out by itself where the C# ends. Each example shows the code on the left and
+    the live result, rendered by this very page, on the right.
+</p>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">1. Implicit expressions</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Implicit</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-implicit">
+            <p>The year is @Model.Now.Year.</p>
+            <p class="mb-0">We have @Model.Courses.Count sample courses.</p>
+        </div>
+    </div>
+</div>
+<p>An implicit expression is <code>@@</code> followed by a C# identifier, with member access. It stops at the first space or character that cannot continue the expression.</p>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">2. Explicit expressions</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Explicit</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-explicit">
+            <p>3 x 7 = @(3 * 7)</p>
+            <p>Next year: @(Model.Now.Year + 1)</p>
+            <p class="mb-0">Generic call: @(Model.Courses.OfType<Course>().Count())</p>
+        </div>
+    </div>
+</div>
+<p>Use <code>@@( ... )</code> for anything with spaces, operators or generics, otherwise <code>&lt;</code> would be read as the start of an HTML tag.</p>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">3. Code blocks</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.CodeBlock</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-code-block">
+            @{
+                var greeting = "Hello from a code block";
+                string Shout(string text) => text.ToUpperInvariant() + "!";
+            }
+            <p>@greeting</p>
+            <p class="mb-0">@Shout("local functions work too")</p>
+        </div>
+    </div>
+</div>
+<p>A code block <code>@@{ ... }</code> runs C# statements without writing anything. Keep them small: real logic belongs in the page model or a service.</p>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">4. Conditionals</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Conditionals</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-conditionals">
+            @if (Model.Now.Hour < 12)
+            {
+                <p>Good morning!</p>
+            }
+            else
+            {
+                <p>Good afternoon!</p>
+            }
+
+            @switch (Model.Now.DayOfWeek)
+            {
+                case DayOfWeek.Saturday:
+                case DayOfWeek.Sunday:
+                    <p class="mb-0">Weekend study session.</p>
+                    break;
+                default:
+                    <p class="mb-0">A regular @Model.Now.DayOfWeek.</p>
+                    break;
+            }
+        </div>
+    </div>
+</div>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">5. Loops</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Loops</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-loops">
+            <ul>
+                @foreach (var course in Model.Courses)
+                {
+                    <li>@course.Title (@course.DurationHours h)</li>
+                }
+            </ul>
+            @for (var i = 1; i <= 3; i++)
+            {
+                <span class="badge text-bg-secondary">@i</span>
+            }
+        </div>
+    </div>
+</div>
+<p>Inside <code>@@if</code>, <code>@@foreach</code> and friends, an HTML tag switches back to markup automatically.</p>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">6. HTML encoding (security!)</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Encoding</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-encoding">
+            <p>Encoded (safe): @Model.UntrustedInput</p>
+            <p class="mb-0">Raw (only for HTML you trust): @Html.Raw("<strong>bold</strong>")</p>
+        </div>
+    </div>
+</div>
+<explain title="Why encoding matters" icon="shield-check" variant="warning">
+    <p>
+        Every <code>@@value</code> is HTML-encoded: <code>&lt;script&gt;</code> becomes <code>&amp;lt;script&amp;gt;</code>,
+        so text typed by a user is <em>displayed</em>, never <em>executed</em>. This protects against cross-site scripting (XSS).
+    </p>
+    <p class="mb-0"><code>@@Html.Raw(...)</code> turns that protection off. Never pass user input to it.</p>
+</explain>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">7. Text, escaping and comments</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Text</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-text">
+            @foreach (var course in Model.Courses.Take(2))
+            {
+                <text>Plain text for @course.Title. </text>
+                @:Also plain text, until the end of the line.<br />
+            }
+            <p class="mb-0 mt-2">Write an at sign with @@ and e-mails just work: info@razorschool.local</p>
+            @* A Razor comment: never sent to the browser *@
+        </div>
+    </div>
+</div>
+
+@* ---------------------------------------------------------------- *@
+<h2 class="h4 mt-4">8. Templated delegates</h2>
+<div class="row g-3 mb-2">
+    <div class="col-md-7"><pre class="demo-code"><code class="language-xml">@Snippets.Templates</code></pre></div>
+    <div class="col-md-5">
+        <div class="demo-output" data-testid="demo-templates">
+            @{
+                Func<string, object> badge = @<span class="badge text-bg-info">@item</span>;
+            }
+            <p class="mb-0">@badge("Razor") @badge("templates") @badge("are delegates")</p>
+        </div>
+    </div>
+</div>
+<p>A piece of markup starting with <code>@@&lt;tag&gt;</code> can be stored in a <code>Func</code>; the value passed in is available as <code>item</code>.</p>
+
+<explain title="Where does Model come from?">
+    <p>
+        The <code>@@model RazorSyntaxModel</code> directive at the top makes the page model available as <code>Model</code>.
+        <code>OnGet()</code> in <code>RazorSyntax.cshtml.cs</code> fills its properties before the markup runs.
+    </p>
+    <p class="mb-0">
+        At build time the Razor compiler turns this <code>.cshtml</code> file into a C# class. Each piece of HTML becomes a
+        <code>WriteLiteral(...)</code> call and each <code>@@expression</code> a <code>Write(...)</code> call, which does the encoding.
+    </p>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Basics/RazorSyntax.cshtml" />
+<source-view path="Pages/Basics/RazorSyntax.cshtml.cs" />

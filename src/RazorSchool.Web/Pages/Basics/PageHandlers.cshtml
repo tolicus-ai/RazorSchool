@@ -1,0 +1,105 @@
+@page "{name?}"
+@model RazorSchool.Web.Pages.Basics.PageHandlersModel
+@{
+    ViewData["Title"] = "Page models, handlers & routing";
+}
+
+<h1>Page models, handlers &amp; routing</h1>
+<p class="lead">
+    A Razor Page is a pair of files: <code>PageHandlers.cshtml</code> (markup) and <code>PageHandlers.cshtml.cs</code>
+    (the <em>page model</em>, a class deriving from <code>PageModel</code>). The page model's <em>handler methods</em>
+    run when a request arrives; then the markup renders.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-signpost me-2" aria-hidden="true"></i>Routing and route values</div>
+            <div class="card-body">
+                <p>
+                    The first line of this page is <code>@@page "{name?}"</code>: a <em>route template</em> with an optional
+                    <code>name</code> segment. The value is bound to the <code>Name</code> property.
+                </p>
+                <p class="fs-5" data-testid="bound-name">
+                    Name = <strong>@(Model.Name ?? "(nothing)")</strong>
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-outline-primary" asp-page="/Basics/PageHandlers" asp-route-name="Ada">/Basics/PageHandlers/Ada</a>
+                    <a class="btn btn-sm btn-outline-primary" href="@Url.Page("/Basics/PageHandlers")?name=Grace">?name=Grace (query string)</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-page="/Basics/PageHandlers" asp-route-name="">Clear</a>
+                </div>
+                <p class="small text-body-secondary mt-3 mb-0">
+                    Constraints restrict a segment: the course details page uses <code>@@page "{id:int}"</code>,
+                    so <code>/Courses/Details/abc</code> is a 404 instead of a crash.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-plus-slash-minus me-2" aria-hidden="true"></i>Named POST handlers</div>
+            <div class="card-body">
+                <p>One form, several buttons, each calling a different handler with <code>asp-page-handler</code>.</p>
+                <form method="post" class="d-flex flex-wrap align-items-center gap-2">
+                    <input asp-for="Counter" type="hidden" />
+                    <span class="fs-3 me-2" data-testid="counter">@Model.Counter</span>
+                    <button class="btn btn-primary" asp-page-handler="Add" asp-route-amount="1" data-testid="add-one">+1 (OnPostAdd)</button>
+                    <button class="btn btn-primary" asp-page-handler="Add" asp-route-amount="10">+10</button>
+                    <button class="btn btn-outline-danger" asp-page-handler="Reset">Reset (OnPostReset)</button>
+                </form>
+                <p class="small text-body-secondary mt-3 mb-0">
+                    The counter lives in a hidden field: the server keeps no state between requests.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-list-ol me-2" aria-hidden="true"></i>Lifecycle of this request</div>
+            <ol class="list-group list-group-flush list-group-numbered" data-testid="timeline">
+                @foreach (var step in Model.Timeline)
+                {
+                    <li class="list-group-item small"><code>@step</code></li>
+                }
+                <li class="list-group-item small"><code>Page renders (this list is part of it)</code></li>
+            </ol>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-arrow-return-right me-2" aria-hidden="true"></i>Handlers can return anything</div>
+            <div class="list-group list-group-flush">
+                <a class="list-group-item list-group-item-action" asp-page-handler="Text"><code>Content(...)</code> - plain text</a>
+                <a class="list-group-item list-group-item-action" asp-page-handler="Json"><code>new JsonResult(...)</code> - JSON</a>
+                <a class="list-group-item list-group-item-action" asp-page-handler="File"><code>File(...)</code> - a download</a>
+                <a class="list-group-item list-group-item-action" asp-page-handler="Redirect"><code>RedirectToPage(...)</code> - a redirect</a>
+                <a class="list-group-item list-group-item-action" asp-page-handler="Missing"><code>NotFound()</code> - a 404</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<explain title="How handlers are chosen" icon="signpost-split">
+    <ul>
+        <li>The HTTP verb picks the prefix: <code>OnGet</code>, <code>OnPost</code>, <code>OnPut</code>, <code>OnDelete</code>.</li>
+        <li>The <code>handler</code> value (query string or route) picks the suffix: <code>?handler=Add</code> runs <code>OnPostAdd</code>.
+            The <code>asp-page-handler</code> tag helper writes that for you.</li>
+        <li>Handler parameters (<code>int amount</code>) are model-bound from the route, query string or form, just like properties.</li>
+        <li>A handler returning <code>void</code> or <code>Task</code> renders the page. Return <code>IActionResult</code> to do anything else.</li>
+        <li>Override <code>OnPageHandlerExecuting</code> and friends to run code around every handler (a page filter).</li>
+    </ul>
+</explain>
+
+<explain title="Gotcha: ModelState wins over your property" icon="exclamation-diamond" variant="warning">
+    After a POST, the input tag helpers display the value that was <em>posted</em> (kept in <code>ModelState</code>),
+    not the value you set on the property. That is what you want when redisplaying a form with errors, but not here.
+    <code>ModelState.Remove(nameof(Counter))</code> fixes it. Comment that line out and the counter stops updating.
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Basics/PageHandlers.cshtml.cs" open="true" />
+<source-view path="Pages/Basics/PageHandlers.cshtml" />

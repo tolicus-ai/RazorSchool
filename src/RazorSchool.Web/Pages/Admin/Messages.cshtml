@@ -1,0 +1,44 @@
+@page
+@model RazorSchool.Web.Pages.Admin.MessagesModel
+@{
+    ViewData["Title"] = "Contact messages";
+}
+
+<h1>Contact messages</h1>
+
+@if (Model.Messages.Count == 0)
+{
+    <p class="text-body-secondary">No messages yet.</p>
+}
+else
+{
+    <div class="accordion" id="messages" data-testid="messages">
+        @foreach (var message in Model.Messages)
+        {
+            var id = $"message-{message.Id}";
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#@id" aria-expanded="false" aria-controls="@id">
+                        <span class="me-2 badge text-bg-light border">@message.Topic</span>
+                        <strong class="me-2">@message.Subject</strong>
+                        <span class="small text-body-secondary">@message.Name &middot; @message.CreatedAtUtc.ToString("g")</span>
+                    </button>
+                </h2>
+                <div id="@id" class="accordion-collapse collapse" data-bs-parent="#messages">
+                    <div class="accordion-body">
+                        <p class="small"><a href="mailto:@message.Email">@message.Email</a></p>
+                        @* Text typed by visitors is encoded by Razor: even "<script>" is shown as text. *@
+                        <p class="mb-0" style="white-space: pre-line">@message.Body</p>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<explain title="Displaying user content safely" icon="shield-check">
+    These messages were typed by anonymous visitors. Razor HTML-encodes <code>@@message.Body</code>, so any markup inside
+    is shown as text rather than executed. <code>white-space: pre-line</code> keeps the line breaks without resorting to <code>Html.Raw</code>.
+</explain>
+
+<source-view path="Pages/Admin/Messages.cshtml.cs" />

@@ -1,0 +1,117 @@
+@page
+@model RazorSchool.Web.Pages.Dynamic.IndexModel
+@using Microsoft.AspNetCore.Antiforgery
+@inject IAntiforgery Antiforgery
+@{
+    ViewData["Title"] = "Dynamic content with fetch()";
+    // The request token for JavaScript. The matching cookie is set at the same time.
+    var antiforgeryToken = Antiforgery.GetAndStoreTokens(HttpContext).RequestToken;
+}
+
+<h1>Dynamic content with fetch()</h1>
+<p class="lead">
+    Razor Pages render HTML on the server, but a page can still update parts of itself without a full reload.
+    The trick: named handlers that return a <em>fragment</em> (a partial view or a view component) or <em>data</em> (JSON),
+    called from a few lines of JavaScript.
+</p>
+
+@* URLs are generated on the server and handed to the script through data- attributes:
+   no hard-coded paths in JavaScript. *@
+<div id="dynamic-demo"
+     data-search-url="@Url.Page("/Dynamic/Index", "Search")"
+     data-stats-url="@Url.Page("/Dynamic/Index", "Stats")"
+     data-widget-url="@Url.Page("/Dynamic/Index", "StatsWidget")"
+     data-echo-url="@Url.Page("/Dynamic/Index", "Echo")"
+     data-antiforgery-token="@antiforgeryToken">
+
+    <h2 class="h4 mt-4">1. Live search: HTML from a partial view</h2>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <label for="live-search" class="form-label">Type to search the catalog</label>
+            <input id="live-search" class="form-control form-control-lg" type="search" placeholder="Start typing, e.g. ef" autocomplete="off" />
+            <div id="search-results" class="mt-3" aria-live="polite" data-testid="search-results"></div>
+        </div>
+        <div class="col-lg-5">
+            <explain title="How it works" icon="search">
+                <ol class="mb-0">
+                    <li>On each key stroke (debounced by 250 ms) the script calls <code>GET ?handler=Search&amp;term=...</code>.</li>
+                    <li><code>OnGetSearchAsync</code> runs the same <code>CourseService</code> query as the catalog and returns
+                        <code>Partial("_CourseSearchResults", results)</code>.</li>
+                    <li>The response is HTML; the script drops it into the results box with <code>innerHTML</code>.
+                        Razor already encoded everything, so that is safe.</li>
+                    <li>An <code>AbortController</code> cancels the previous request, so a slow old answer never overwrites a newer one.</li>
+                </ol>
+            </explain>
+        </div>
+    </div>
+
+    <h2 class="h4 mt-4">2. JSON data, rendered by the browser</h2>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card card-body">
+                <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                    <button id="load-stats" class="btn btn-primary" type="button" data-testid="load-stats">Load statistics (JSON)</button>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="auto-refresh" />
+                        <label class="form-check-label" for="auto-refresh">Refresh every 5 seconds</label>
+                    </div>
+                </div>
+                <pre id="stats-json" class="demo-code mb-0" data-testid="stats-json">Press the button.</pre>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <explain title="How it works" icon="braces">
+                <code>OnGetStatsAsync</code> returns a <code>JsonResult</code>. ASP.NET Core serializes the C# record with
+                System.Text.Json (camelCase by default). The script uses <code>response.json()</code> and prints it.
+            </explain>
+        </div>
+    </div>
+
+    <h2 class="h4 mt-4">3. Re-rendering a view component</h2>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div id="stats-widget"><vc:site-stats /></div>
+            <button id="refresh-widget" class="btn btn-outline-primary mt-2" type="button" data-testid="refresh-widget">Refresh the widget</button>
+        </div>
+        <div class="col-lg-5">
+            <explain title="How it works" icon="arrow-clockwise">
+                The widget was rendered with <code>&lt;vc:site-stats /&gt;</code> when the page loaded.
+                <code>OnGetStatsWidget</code> returns <code>ViewComponent("SiteStats")</code>, the same component on its own,
+                and the script swaps the old HTML for the new. One component, two ways to render it.
+            </explain>
+        </div>
+    </div>
+
+    <h2 class="h4 mt-4">4. POST with JSON and an anti-forgery token</h2>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card card-body">
+                <div class="input-group mb-2">
+                    <input id="echo-message" class="form-control" value="hello razor pages" aria-label="Message" />
+                    <button id="echo-send" class="btn btn-primary" type="button" data-testid="echo-send">Send</button>
+                    <button id="echo-send-no-token" class="btn btn-outline-danger" type="button" data-testid="echo-send-no-token">Send without token</button>
+                </div>
+                <pre id="echo-result" class="demo-code mb-0" data-testid="echo-result">No request sent yet.</pre>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <explain title="How it works" icon="shield-lock">
+                <p>
+                    Every POST to a Razor Page must carry a valid anti-forgery token. A normal <code>&lt;form&gt;</code> gets it
+                    from the form tag helper. For <code>fetch()</code>, the page gets a token from <code>IAntiforgery</code>
+                    and the script sends it in the <code>RequestVerificationToken</code> header.
+                </p>
+                <p class="mb-0">Press <em>Send without token</em>: the server answers <strong>400 Bad Request</strong> before the handler runs.</p>
+            </explain>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Dynamic/Index.cshtml.cs" />
+<source-view path="Pages/Dynamic/_CourseSearchResults.cshtml" />
+<source-view path="Pages/Dynamic/Index.cshtml" />
+
+@section Scripts {
+    <script src="~/js/dynamic.js" asp-append-version="true"></script>
+}

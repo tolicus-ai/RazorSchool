@@ -1,0 +1,142 @@
+@page
+@model RazorSchool.Web.Pages.Security.AuthorizationModel
+@{
+    ViewData["Title"] = "Authorization";
+}
+
+<h1>Authorization</h1>
+<p class="lead">
+    Authentication tells us <em>who</em> you are; authorization decides <em>what you may do</em>.
+    This page is public and checks the policies live for you. Sign in as a member or as the admin and come back
+    to see the answers change.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-person-vcard me-2" aria-hidden="true"></i>You are</div>
+            <div class="card-body">
+                @if (User.IsSignedIn())
+                {
+                    <p class="mb-2" data-testid="who-am-i">Signed in as <strong>@User.GetDisplayName()</strong> (<code>@User.Identity!.Name</code>)</p>
+                    <p class="mb-0">
+                        Roles:
+                        @foreach (var role in Roles.All.Where(User.IsInRole))
+                        {
+                            <span class="badge text-bg-primary">@role</span>
+                        }
+                    </p>
+                }
+                else
+                {
+                    <p class="mb-0" data-testid="who-am-i">An <strong>anonymous</strong> visitor. <a asp-page="/Account/Login" asp-route-returnUrl="/Security/Authorization">Sign in</a></p>
+                }
+            </div>
+            @if (User.IsSignedIn())
+            {
+                <details class="border-top">
+                    <summary class="px-3 py-2 small">Claims in your cookie (@User.Claims.Count())</summary>
+                    <table class="table table-sm small mb-0">
+                        <tbody>
+                            @foreach (var claim in User.Claims)
+                            {
+                                <tr><td><code>@claim.Type.Split('/').Last()</code></td><td class="text-break">@claim.Value</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </details>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Policies, evaluated for you</div>
+            <table class="table table-sm mb-0 align-middle" data-testid="policy-table">
+                <thead><tr><th>Policy</th><th>Requirement</th><th>Result</th></tr></thead>
+                <tbody>
+                    @foreach (var check in Model.PolicyChecks)
+                    {
+                        <tr data-policy="@check.Policy">
+                            <td><code>@check.Policy</code></td>
+                            <td class="small"><code>@check.Requirement</code></td>
+                            <td>
+                                @if (check.Allowed)
+                                {
+                                    <span class="badge text-bg-success">Allowed</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger">Denied</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-door-closed me-2" aria-hidden="true"></i>Protected pages: try them</div>
+            <div class="list-group list-group-flush">
+                @foreach (var target in Model.ProtectedPages)
+                {
+                    var allowed = Model.IsAllowed(target.Policy);
+                    <a class="list-group-item list-group-item-action" asp-page="@target.Page">
+                        <div class="d-flex justify-content-between">
+                            <code>@target.Page</code>
+                            @if (allowed)
+                            {
+                                <span class="badge text-bg-success">you can open it</span>
+                            }
+                            else if (User.IsSignedIn())
+                            {
+                                <span class="badge text-bg-danger">access denied</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-warning">sign-in required</span>
+                            }
+                        </div>
+                        <small class="text-body-secondary">@target.ProtectedBy</small>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <explain title="Four ways to protect something" icon="shield-lock">
+            <ol class="mb-0">
+                <li>
+                    <strong>Folder conventions</strong> in <code>AddRazorPages(options =&gt; ...)</code>:
+                    <code>AuthorizeFolder("/Members", ...)</code> protects every page in the folder, including pages added later.
+                    The safest default: nobody can forget an attribute.
+                </li>
+                <li>
+                    <strong>Attributes</strong> on a page model: <code>[Authorize]</code>, <code>[Authorize(Roles = "Admin")]</code>,
+                    <code>[Authorize(Policy = "...")]</code>, or <code>[AllowAnonymous]</code> to make an exception. Conventions and attributes combine: all must pass.
+                </li>
+                <li>
+                    <strong>Policies</strong> give a requirement a name, registered with <code>AddAuthorizationBuilder().AddPolicy(...)</code>.
+                    Pages refer to the name; the rule itself lives in one place.
+                </li>
+                <li>
+                    <strong>Resource-based checks</strong> in code, when the answer depends on data:
+                    <code>await authorization.AuthorizeAsync(User, file, Policies.FileOwner)</code>. The file upload lesson uses
+                    <code>FileOwnerAuthorizationHandler</code> so members can only download their own files.
+                </li>
+            </ol>
+        </explain>
+
+        <explain title="Challenge or forbid?" icon="signpost-2" variant="secondary">
+            When a check fails for an <strong>anonymous</strong> user the result is a <em>challenge</em> (401): the cookie handler redirects to
+            <code>/Account/Login?ReturnUrl=...</code>. For a <strong>signed-in</strong> user it is a <em>forbid</em> (403): redirect to
+            <code>/Account/AccessDenied</code>. Hide links the user cannot use, but always enforce the rule on the server too.
+        </explain>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Security/Roles.cs" />
+<source-view path="Security/FileOwnerAuthorizationHandler.cs" />
+<source-view path="Pages/Security/Authorization.cshtml.cs" />
+<source-view path="Infrastructure/ServiceRegistration.cs" />

@@ -1,0 +1,31 @@
+@page
+@model RazorSchool.Web.Pages.Account.AccessDeniedModel
+@{
+    ViewData["Title"] = "Access denied";
+}
+
+<div class="text-center py-4">
+    <i class="bi bi-shield-x display-1 text-danger" aria-hidden="true"></i>
+    <h1 class="mt-3" data-testid="access-denied">Access denied</h1>
+    <p class="lead">
+        You are signed in as <strong>@User.GetDisplayName()</strong>, but you do not have permission to open
+        @if (Model.ReturnUrl is not null)
+        {
+            <code>@Model.ReturnUrl</code>
+        }
+        else
+        {
+            <span>that page</span>
+        }.
+    </p>
+    <div class="d-flex justify-content-center gap-2">
+        <a class="btn btn-primary" asp-page="/Index">Home</a>
+        <a class="btn btn-outline-primary" asp-page="/Security/Authorization">Why? See the Authorization lesson</a>
+    </div>
+</div>
+
+<explain title="Authentication vs. authorization">
+    You <em>are</em> authenticated (we know who you are), but authorization failed (you may not do this).
+    The cookie handler turns that 403 <em>Forbid</em> into a redirect to <code>AccessDeniedPath</code>, this page.
+    An anonymous user would have been sent to the sign-in page instead (a <em>Challenge</em>).
+</explain>

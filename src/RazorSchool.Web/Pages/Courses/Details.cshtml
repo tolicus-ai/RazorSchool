@@ -1,0 +1,77 @@
+@page "{id:int}"
+@model RazorSchool.Web.Pages.Courses.DetailsModel
+@{
+    ViewData["Title"] = Model.Course.Title;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Courses/Index">Courses</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Course.Title</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h1 data-testid="course-title">@Model.Course.Title</h1>
+        <p class="d-flex flex-wrap gap-2 align-items-center">
+            <level-badge level="@Model.Course.Level" />
+            <span class="badge text-bg-light border"><i class="bi bi-clock me-1" aria-hidden="true"></i>@Model.Course.DurationHours hours</span>
+            @if (!Model.Course.IsPublished)
+            {
+                <span class="badge text-bg-secondary">Draft - only admins can see this</span>
+            }
+        </p>
+        <p class="lead">@Model.Course.Summary</p>
+        @if (Model.Course.Description is not null)
+        {
+            @* white-space: pre-line keeps the line breaks typed by the author, without Html.Raw. *@
+            <p style="white-space: pre-line">@Model.Course.Description</p>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                @if (Model.IsEnrolled)
+                {
+                    <p class="text-success fw-semibold" data-testid="enrolled-badge"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>You are enrolled.</p>
+                    <form method="post" asp-page-handler="Leave" asp-route-id="@Model.Course.Id">
+                        <button class="btn btn-outline-danger w-100" type="submit">Leave course</button>
+                    </form>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Enroll" asp-route-id="@Model.Course.Id">
+                        <button class="btn btn-primary w-100" type="submit" data-testid="enroll-button">
+                            <i class="bi bi-journal-plus me-1" aria-hidden="true"></i>Enroll in this course
+                        </button>
+                    </form>
+                    @if (!User.IsSignedIn())
+                    {
+                        <p class="small text-body-secondary mt-2 mb-0">You will be asked to sign in first.</p>
+                    }
+                }
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <a class="btn btn-outline-secondary w-100 mt-2" asp-page="/Admin/Courses/Edit" asp-route-id="@Model.Course.Id">
+                        <i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit (admin)
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<explain title="How this page works">
+    <ul class="mb-0">
+        <li><code>@@page "{id:int}"</code> makes the URL <code>/Courses/Details/@Model.Course.Id</code>; <code>:int</code> rejects anything that is not a number.</li>
+        <li><code>OnGetAsync(int id)</code> returns <code>NotFound()</code> when the course does not exist, so the status code page takes over.</li>
+        <li>The enroll button posts to <code>OnPostEnrollAsync</code>. Anonymous users get <code>Challenge()</code>, which redirects
+            to the sign-in page with a <code>ReturnUrl</code> pointing back here.</li>
+        <li>After the change the handler redirects back (Post/Redirect/Get) with a TempData message.</li>
+    </ul>
+</explain>
+
+<source-view path="Pages/Courses/Details.cshtml.cs" />
+<source-view path="Services/Enrollments/EnrollmentService.cs" />

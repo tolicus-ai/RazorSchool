@@ -1,0 +1,20 @@
+## .NET build output
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.idea/
+TestResults/
+
+## Client libraries are restored by LibMan (see src/RazorSchool.Web/libman.json)
+src/RazorSchool.Web/wwwroot/lib/
+
+## Runtime data: SQLite database and uploaded files
+src/RazorSchool.Web/App_Data/
+*.db
+*.db-shm
+*.db-wal
+
+## Playwright traces and screenshots
+tests/RazorSchool.E2E/artifacts/

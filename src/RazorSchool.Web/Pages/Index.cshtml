@@ -1,0 +1,95 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Learn Razor Pages by example";
+}
+
+<section class="hero p-4 p-md-5 mb-5">
+    <h1 class="display-5 fw-bold">Learn ASP.NET Core Razor Pages by example</h1>
+    <p class="lead col-lg-9">
+        RazorSchool is a small but complete web application built with .NET 10, Razor Pages, Bootstrap,
+        Entity Framework Core and SQLite. Every screen is a lesson: use it first, then read the
+        <strong>How it works</strong> boxes and the real source code underneath.
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-warning btn-lg" asp-page="/Basics/Startup">Start with lesson 1</a>
+        <a class="btn btn-outline-light btn-lg" asp-page="/Courses/Index">Browse the course catalog</a>
+    </div>
+</section>
+
+<explain title="How to use this tutorial" icon="signpost">
+    <ol>
+        <li>Pick a lesson from the menu or from the list below. Lessons build on each other, but each one stands alone.</li>
+        <li>Try the screen: fill in the forms, click the buttons, break things on purpose.</li>
+        <li>Read the <strong>How it works</strong> boxes, then open the <i class="bi bi-file-earmark-code"></i> source blocks
+            at the bottom of the page. They show the exact files that produced what you see.</li>
+        <li>Lessons marked <i class="bi bi-lock-fill text-warning"></i> need an account.
+            <a asp-page="/Account/Register">Register</a> for a member account; the admin account is listed on the
+            <a asp-page="/Account/Login">sign-in page</a> when the app runs in Development.</li>
+    </ol>
+</explain>
+
+@foreach (var group in Model.Sections)
+{
+    <h2 class="h4 mt-4 mb-3">@group.Key</h2>
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        @foreach (var lesson in group)
+        {
+            <div class="col">
+                <a class="card lesson-card h-100 text-decoration-none text-body" asp-page="@lesson.PagePath" data-testid="lesson-card">
+                    <div class="card-body d-flex gap-3">
+                        <span class="lesson-number">@lesson.Number</span>
+                        <div>
+                            <h3 class="h6 card-title mb-1">
+                                <i class="bi bi-@lesson.Icon me-1" aria-hidden="true"></i>@lesson.Title
+                                @if (lesson.Access != LessonAccess.Public)
+                                {
+                                    <span class="badge text-bg-warning ms-1">@lesson.Access</span>
+                                }
+                            </h3>
+                            <p class="card-text small text-body-secondary mb-0">@lesson.Summary</p>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h4 mt-5 mb-3">The school right now</h2>
+@* A view component invoked with tag helper syntax. It queries the database itself. *@
+<vc:site-stats />
+
+<div class="row g-4 mt-4">
+    <div class="col-lg-6">
+        <explain title="How this page works">
+            <p>
+                <code>Index.cshtml</code> starts with <code>@@page</code>, which turns it into an endpoint at <code>/</code>.
+                <code>@@model IndexModel</code> connects it to the page model in <code>Index.cshtml.cs</code>.
+            </p>
+            <p>
+                The lesson cards come from <code>LessonCatalog</code>, a plain C# list. The navigation bar, this page,
+                the lesson pager at the bottom of every lesson and the automated tests all read that same list,
+                so adding a lesson in one place updates the whole site.
+            </p>
+            <p>The numbers above are rendered by the <code>SiteStats</code> view component, which you will meet in lesson 4.</p>
+        </explain>
+    </div>
+    <div class="col-lg-6">
+        <explain title="Technology stack" icon="stack" variant="secondary">
+            <ul class="mb-0">
+                <li><strong>.NET 10</strong> and <strong>ASP.NET Core Razor Pages</strong></li>
+                <li><strong>Bootstrap 5</strong>, Bootstrap Icons, jQuery Validation and highlight.js, restored with <strong>LibMan</strong> (<code>libman.json</code>)</li>
+                <li><strong>Entity Framework Core</strong> with <strong>SQLite</strong> and migrations</li>
+                <li><strong>ASP.NET Core Identity</strong> for accounts, roles and the auth cookie</li>
+                <li><strong>Dependency injection</strong>, <strong>logging</strong> and <strong>OpenTelemetry tracing</strong></li>
+                <li><strong>xUnit</strong> unit and integration tests, <strong>Playwright</strong> browser tests</li>
+            </ul>
+        </explain>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Index.cshtml" />
+<source-view path="Pages/Index.cshtml.cs" />
+<source-view path="Lessons/LessonCatalog.cs" />

@@ -1,0 +1,25 @@
+@model RazorSchool.Web.ViewComponents.LessonPagerModel
+<nav class="lesson-pager border-top mt-5 pt-3 d-flex justify-content-between gap-3" aria-label="Lesson navigation">
+    @if (Model.Previous is { } previous)
+    {
+        <a class="btn btn-outline-secondary text-start" asp-page="@previous.PagePath" data-testid="lesson-previous">
+            <small class="d-block text-body-secondary">&larr; Previous lesson</small>
+            @previous.Number. @previous.Title
+        </a>
+    }
+    else
+    {
+        <span></span>
+    }
+    @if (Model.Next is { } next)
+    {
+        <a class="btn btn-outline-primary text-end" asp-page="@next.PagePath" data-testid="lesson-next">
+            <small class="d-block text-body-secondary">Next lesson &rarr;</small>
+            @next.Number. @next.Title
+            @if (next.Access != LessonAccess.Public)
+            {
+                <i class="bi bi-lock-fill text-warning" aria-label="@next.Access only"></i>
+            }
+        </a>
+    }
+</nav>

@@ -1,0 +1,23 @@
+@model PagerModel
+@* A reusable partial: the page passes the paging numbers plus the route values to keep
+   (search text, filters, sort), and the anchor tag helper builds every link. *@
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pages">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.Page <= 1 ? "disabled" : null)">
+                <a class="page-link" asp-page="@Model.PagePath" asp-all-route-data="@Model.RouteFor(Model.Page - 1)">Previous</a>
+            </li>
+            @for (var number = 1; number <= Model.TotalPages; number++)
+            {
+                <li class="page-item @(number == Model.Page ? "active" : null)">
+                    <a class="page-link" asp-page="@Model.PagePath" asp-all-route-data="@Model.RouteFor(number)"
+                       aria-current="@(number == Model.Page ? "page" : null)">@number</a>
+                </li>
+            }
+            <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : null)">
+                <a class="page-link" asp-page="@Model.PagePath" asp-all-route-data="@Model.RouteFor(Model.Page + 1)">Next</a>
+            </li>
+        </ul>
+    </nav>
+}

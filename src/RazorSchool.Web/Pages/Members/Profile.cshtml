@@ -1,0 +1,56 @@
+@page
+@model RazorSchool.Web.Pages.Members.ProfileModel
+@{
+    ViewData["Title"] = "My profile";
+}
+
+<h1>My profile</h1>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <form method="post" class="card card-body" novalidate data-testid="profile-form">
+            <div class="mb-3">
+                <label class="form-label">E-mail</label>
+                <input class="form-control" value="@Model.Email" disabled />
+            </div>
+            <div class="mb-3">
+                <label asp-for="DisplayName" class="form-label"></label>
+                <input asp-for="DisplayName" class="form-control" />
+                <span asp-validation-for="DisplayName" class="small"></span>
+            </div>
+            <div class="mb-3">
+                Roles:
+                @foreach (var role in Model.UserRoles)
+                {
+                    <span class="badge text-bg-primary">@role</span>
+                }
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </form>
+    </div>
+    <div class="col-lg-7">
+        <div class="card mb-4">
+            <div class="card-header">Claims in your authentication cookie</div>
+            <table class="table table-sm small mb-0" data-testid="claims-table">
+                <thead><tr><th>Type</th><th>Value</th></tr></thead>
+                <tbody>
+                    @foreach (var claim in User.Claims)
+                    {
+                        <tr><td><code>@claim.Type</code></td><td class="text-break">@claim.Value</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <explain title="Claims and RefreshSignInAsync" icon="arrow-repeat">
+            A <em>claim</em> is a statement about the user ("name is Ada", "role is Admin") stored in the cookie when you sign in.
+            Changing the database does not change a cookie that already exists, so after saving the profile the page calls
+            <code>SignInManager.RefreshSignInAsync(user)</code> to issue a fresh cookie with the new display name.
+        </explain>
+    </div>
+</div>
+
+<source-view path="Pages/Members/Profile.cshtml.cs" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

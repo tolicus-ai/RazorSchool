@@ -1,0 +1,165 @@
+@page
+@model RazorSchool.Web.Pages.Basics.TagHelpersModel
+@{
+    ViewData["Title"] = "Tag helpers";
+}
+
+<h1>Tag helpers</h1>
+<p class="lead">
+    Tag helpers are C# classes that run on the server and rewrite HTML elements. They look like normal HTML
+    attributes (<code>asp-page</code>, <code>asp-for</code>, ...) so the markup stays readable.
+    The <i class="bi bi-eye"></i> boxes show the HTML that actually reached your browser.
+</p>
+
+<h2 class="h4 mt-4">Built-in tag helpers</h2>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Anchor: <code>asp-page</code>, <code>asp-route-*</code></div>
+            <div class="card-body">
+                <pre class="demo-code"><code class="language-xml">&lt;a asp-page="/Courses/Details" asp-route-id="1"&gt;First course&lt;/a&gt;</code></pre>
+                <p class="my-2"><a id="demo-anchor" asp-page="/Courses/Details" asp-route-id="1">First course</a></p>
+                <pre class="demo-code" data-show-html="#demo-anchor"></pre>
+                <p class="small text-body-secondary mt-2 mb-0">The URL is generated from the routing table, so links never break when a route template changes.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Form: anti-forgery token for free</div>
+            <div class="card-body">
+                <pre class="demo-code"><code class="language-xml">&lt;form method="post" asp-page-handler="Demo"&gt;&lt;/form&gt;</code></pre>
+                <form id="demo-form" method="post" asp-page-handler="Demo"></form>
+                <pre class="demo-code mt-2" data-show-html="#demo-form"></pre>
+                <p class="small text-body-secondary mt-2 mb-0">
+                    The hidden <code>__RequestVerificationToken</code> field protects against cross-site request forgery.
+                    Razor Pages checks it on every POST automatically.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Cache: <code>&lt;cache&gt;</code></div>
+            <div class="card-body">
+                <pre class="demo-code"><code class="language-xml">&lt;cache expires-after="@@TimeSpan.FromSeconds(15)"&gt;
+    @@DateTime.UtcNow
+&lt;/cache&gt;</code></pre>
+                <p class="mt-2 mb-1">Cached for 15 s: <strong><cache expires-after="@TimeSpan.FromSeconds(15)">@DateTime.UtcNow.ToString("HH:mm:ss")</cache></strong></p>
+                <p class="mb-0">Not cached: <strong>@Model.RenderedAt.ToString("HH:mm:ss")</strong></p>
+                <p class="small text-body-secondary mt-2 mb-0">Reload the page a few times and compare.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Environment: <code>&lt;environment&gt;</code></div>
+            <div class="card-body">
+                <pre class="demo-code"><code class="language-xml">&lt;environment include="Development"&gt;...&lt;/environment&gt;
+&lt;environment exclude="Development"&gt;...&lt;/environment&gt;</code></pre>
+                <environment include="Development">
+                    <div class="alert alert-info mt-2 mb-0">You are running in <strong>Development</strong>.</div>
+                </environment>
+                <environment exclude="Development">
+                    <div class="alert alert-secondary mt-2 mb-0">You are <strong>not</strong> running in Development.</div>
+                </environment>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">Script and link: <code>asp-append-version</code></div>
+            <div class="card-body">
+                <pre class="demo-code"><code class="language-xml">&lt;link rel="stylesheet" href="~/css/site.css" asp-append-version="true" /&gt;</code></pre>
+                <link id="demo-link" rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+                <pre class="demo-code mt-2" data-show-html="#demo-link"></pre>
+                <p class="small text-body-secondary mt-2 mb-0">
+                    <code>~/</code> means "the root of the app". The version is a hash of the file content: change the file and the
+                    URL changes, so browsers can cache it forever without ever showing a stale copy.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<p class="mt-3">
+    The form tag helpers (<code>asp-for</code>, <code>asp-validation-for</code>, <code>asp-items</code>, ...) get their own
+    lessons: <a asp-page="/Forms/Contact">Forms &amp; validation</a> and <a asp-page="/Forms/InputControls">Input controls</a>.
+</p>
+
+<h2 class="h4 mt-4">Writing your own</h2>
+<p>
+    This project has three custom tag helpers in the <code>TagHelpers</code> folder. They are made available to all pages by
+    <code>@@addTagHelper *, RazorSchool.Web</code> in <code>_ViewImports.cshtml</code>.
+</p>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><code>&lt;level-badge&gt;</code></div>
+            <div class="card-body">
+                <pre class="demo-code"><code class="language-xml">&lt;level-badge level="Beginner" /&gt;
+&lt;level-badge level="@@course.Level" /&gt;</code></pre>
+                <p class="mt-2 mb-2" id="demo-badges" data-testid="level-badges">
+                    @foreach (var level in Model.Levels)
+                    {
+                        <level-badge level="@level" />
+                    }
+                </p>
+                <pre class="demo-code" data-show-html="#demo-badges"></pre>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><code>&lt;explain&gt;</code></div>
+            <div class="card-body">
+                <p>Draws every <em>How it works</em> box. Attributes <code>title</code>, <code>icon</code> and <code>variant</code>
+                    become C# properties; the content between the tags is kept as it is.</p>
+                <explain title="A tiny explain box" icon="emoji-smile" variant="success">Hello!</explain>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><code>&lt;source-view&gt;</code></div>
+            <div class="card-body">
+                <p class="mb-0">
+                    Shows source files at the bottom of each lesson. It receives <code>ISourceCodeProvider</code> through its
+                    constructor: tag helpers are created by the DI container, just like page models.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<explain title="How a tag helper works" icon="gear">
+    <ol class="mb-0">
+        <li><code>[HtmlTargetElement("level-badge")]</code> says which elements the class handles.</li>
+        <li>Public properties receive the attribute values. For a non-string property the value is a C# expression; for an enum such as <code>CourseLevel</code> you may write just the member name (<code>level="Beginner"</code>) and use <code>@@</code> for variables (<code>level="@@course.Level"</code>).</li>
+        <li><code>Process</code> changes the output: tag name, attributes, content. Use <code>Content.Append(text)</code> to encode text and <code>AppendHtml</code> only for markup you build yourself.</li>
+    </ol>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="TagHelpers/LevelBadgeTagHelper.cs" open="true" />
+<source-view path="TagHelpers/ExplainTagHelper.cs" />
+<source-view path="TagHelpers/SourceViewTagHelper.cs" />
+<source-view path="Pages/Basics/TagHelpers.cshtml" />
+
+@section Scripts {
+    <script>
+        // Show the HTML that the tag helpers produced (what the browser received).
+        document.querySelectorAll("[data-show-html]").forEach(target => {
+            const source = document.querySelector(target.dataset.showHtml);
+            if (source) {
+                target.textContent = source.outerHTML.replace(/>\s+</g, ">\n<").trim();
+            }
+        });
+    </script>
+}

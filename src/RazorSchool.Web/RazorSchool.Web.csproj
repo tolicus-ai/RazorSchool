@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>RazorSchool.Web</RootNamespace>
+    <UserSecretsId>razorschool-web</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <!-- Restores the client-side libraries listed in libman.json on every build. -->
+    <PackageReference Include="Microsoft.Web.LibraryManager.Build" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Exporter.Console" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+
+  <!--
+    The tutorial pages show their own source code (see TagHelpers/SourceViewTagHelper.cs).
+    The files are embedded in the assembly so this also works after "dotnet publish",
+    where .cshtml files are compiled away.
+  -->
+  <ItemGroup>
+    <EmbeddedResource Include="**\*.cs;**\*.cshtml;libman.json"
+                      Exclude="bin\**;obj\**;Data\Migrations\*.Designer.cs;Data\Migrations\*ModelSnapshot.cs"
+                      LogicalName="source/%(RecursiveDir)%(Filename)%(Extension)"
+                      WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RazorSchool.Tests" />
+  </ItemGroup>
+
+</Project>

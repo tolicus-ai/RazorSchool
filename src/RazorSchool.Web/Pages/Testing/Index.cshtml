@@ -1,0 +1,90 @@
+@page
+@model RazorSchool.Web.Pages.Testing.IndexModel
+@using Snippets = RazorSchool.Web.Pages.Testing.IndexModel.Snippets
+@{
+    ViewData["Title"] = "Testing";
+}
+
+<h1>Testing</h1>
+<p class="lead">
+    The solution has two test projects. <code>RazorSchool.Tests</code> holds fast xUnit unit and integration tests;
+    <code>RazorSchool.E2E</code> drives a real browser with Playwright. Together they cover every screen of this site.
+</p>
+
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+    <div class="col">
+        <div class="card h-100 border-success">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-cpu me-2 text-success" aria-hidden="true"></i>Unit tests</h2>
+                <p class="small mb-0">One class at a time: services against an in-memory SQLite database, validators, tag helpers,
+                    authorization handlers, the lesson catalog. Milliseconds each.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-primary">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-hdd-network me-2 text-primary" aria-hidden="true"></i>Integration tests</h2>
+                <p class="small mb-0">The whole app in memory with <code>WebApplicationFactory</code>: real routing, middleware,
+                    Identity, EF Core and Razor rendering, called through an <code>HttpClient</code>. No browser, no network.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col">
+        <div class="card h-100 border-warning">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-browser-chrome me-2 text-warning" aria-hidden="true"></i>Browser tests</h2>
+                <p class="small mb-0">Playwright opens Chromium against the app hosted on Kestrel and clicks through it like a user:
+                    JavaScript, client-side validation, file uploads, redirects.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h4">Running them</h2>
+<pre class="demo-code"><code class="language-bash">dotnet test tests/RazorSchool.Tests       # unit + integration
+dotnet test tests/RazorSchool.E2E         # browser tests (downloads Chromium on the first run)
+dotnet test                               # everything</code></pre>
+
+<h2 class="h4 mt-4">1. Unit tests with a real (in-memory) database</h2>
+<p>
+    EF Core's in-memory provider is not a relational database and hides bugs. The tests use SQLite in memory instead:
+    the same provider as production, with real SQL, constraints and <code>LIKE</code>, but nothing on disk.
+</p>
+<pre class="demo-code"><code class="language-csharp">@Snippets.UnitTest</code></pre>
+
+<h2 class="h4 mt-4">2. Integration tests with WebApplicationFactory</h2>
+<p>
+    <code>WebApplicationFactory&lt;Program&gt;</code> starts the real <code>Program.cs</code> in memory. A small subclass points the
+    database and upload folder to a temporary directory and seeds known test accounts through configuration, the same way
+    <code>appsettings.Development.json</code> does.
+</p>
+<pre class="demo-code"><code class="language-csharp">@Snippets.Factory</code></pre>
+<p class="mt-3">
+    Form posts need the anti-forgery token, exactly like a browser. The helper <code>HtmlForm</code> loads the page, reads the
+    hidden <code>__RequestVerificationToken</code>, and posts it back along with the fields. The client keeps cookies, so after
+    posting the login form it is signed in.
+</p>
+<pre class="demo-code"><code class="language-csharp">@Snippets.IntegrationTest</code></pre>
+
+<h2 class="h4 mt-4">3. Browser tests with Playwright</h2>
+<p>A browser needs a real TCP port. Since .NET 10, the same factory can run on Kestrel:</p>
+<pre class="demo-code"><code class="language-csharp">@Snippets.Kestrel</code></pre>
+<p class="mt-3">
+    The tests find elements the way users do (<code>GetByRole</code>, <code>GetByLabel</code>) or by stable
+    <code>data-testid</code> attributes, and Playwright's <code>Expect(...)</code> assertions wait automatically until the page settles.
+</p>
+<pre class="demo-code"><code class="language-csharp">@Snippets.Playwright</code></pre>
+
+<explain title="What is covered" icon="list-check">
+    <ul class="mb-0">
+        <li>Every lesson page in <code>LessonCatalog</code> is opened by both the integration tests and the browser tests, as the right kind of user.</li>
+        <li>Authentication: register, sign in, wrong password, sign out, return URLs.</li>
+        <li>Authorization: anonymous, member and admin against public, member and admin pages; file ownership.</li>
+        <li>Forms: client-side and server-side validation, Post/Redirect/Get, model binding of every input type.</li>
+        <li>Data: searching, sorting, paging, the admin create/edit/delete cycle, enrollments.</li>
+        <li>File uploads: allowed and rejected types, size limit, content check, protected downloads.</li>
+        <li>Dynamic content: live search, JSON, view-component refresh, anti-forgery on <code>fetch()</code>.</li>
+        <li>Diagnostics: custom spans recorded, log entries captured, error pages and status codes.</li>
+    </ul>
+</explain>

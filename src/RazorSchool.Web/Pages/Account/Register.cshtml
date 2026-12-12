@@ -1,0 +1,71 @@
+@page
+@model RazorSchool.Web.Pages.Account.RegisterModel
+@{
+    ViewData["Title"] = "Register";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <h1>Create an account</h1>
+        <p class="text-body-secondary">Members can enroll in courses and upload files. Already registered? <a asp-page="Login" asp-route-returnUrl="@Model.ReturnUrl">Sign in</a>.</p>
+
+        <form method="post" class="card card-body" novalidate data-testid="register-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="mb-3">
+                <label asp-for="Input.DisplayName" class="form-label"></label>
+                <input asp-for="Input.DisplayName" class="form-control" autocomplete="nickname" />
+                <span asp-validation-for="Input.DisplayName" class="small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Email" class="form-label"></label>
+                <input asp-for="Input.Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Input.Email" class="small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Password" class="form-label"></label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Input.Password" class="small"></span>
+                <div class="form-text">At least 8 characters, with an upper-case letter, a lower-case letter and a digit.</div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.ConfirmPassword" class="form-label"></label>
+                <input asp-for="Input.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Input.ConfirmPassword" class="small"></span>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Register</button>
+        </form>
+    </div>
+
+    <div class="col-lg-7">
+        <explain title="Authentication with ASP.NET Core Identity" icon="person-plus">
+            <p>
+                <strong>Authentication</strong> answers "who are you?". Identity provides everything around user accounts:
+                tables (<code>AspNetUsers</code>, <code>AspNetRoles</code>, ...), password hashing, lockout and the sign-in cookie.
+                It is registered with <code>AddIdentity&lt;ApplicationUser, IdentityRole&gt;()</code> and stores its data through EF Core.
+            </p>
+            <ol>
+                <li><code>UserManager.CreateAsync(user, password)</code> validates the password rules from
+                    <code>IdentityOptions</code> and stores a salted hash.</li>
+                <li><code>AddToRoleAsync(user, "Member")</code> puts the user in a role; roles become claims in the cookie.</li>
+                <li><code>SignInManager.SignInAsync</code> builds a <code>ClaimsPrincipal</code> (with our
+                    <code>AppClaimsPrincipalFactory</code>) and writes it into an encrypted, HTTP-only cookie.</li>
+                <li>On every later request <code>app.UseAuthentication()</code> reads that cookie and fills <code>HttpContext.User</code>.</li>
+            </ol>
+            <p class="mb-0">
+                <code>ApplicationUser</code> extends <code>IdentityUser</code> with a <code>DisplayName</code> column.
+                The <code>[Compare]</code> attribute checks that both passwords match, in the browser and on the server.
+            </p>
+        </explain>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Account/Register.cshtml.cs" />
+<source-view path="Security/AppClaimsPrincipalFactory.cs" />
+<source-view path="Models/ApplicationUser.cs" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

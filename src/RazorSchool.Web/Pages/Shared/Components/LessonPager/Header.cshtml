@@ -1,0 +1,11 @@
+@model RazorSchool.Web.ViewComponents.LessonPagerModel
+<div class="lesson-header d-flex align-items-center gap-2 mb-2 small text-body-secondary" data-testid="lesson-header">
+    <i class="bi bi-@Model.Current.Icon" aria-hidden="true"></i>
+    <span>Lesson @Model.Current.Number of @LessonCatalog.All.Count</span>
+    <span aria-hidden="true">&middot;</span>
+    <span>@Model.Current.Section</span>
+    @if (Model.Current.Access != LessonAccess.Public)
+    {
+        <span class="badge text-bg-warning"><i class="bi bi-lock-fill" aria-hidden="true"></i> @Model.Current.Access only</span>
+    }
+</div>

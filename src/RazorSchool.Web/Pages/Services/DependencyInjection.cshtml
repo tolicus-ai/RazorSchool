@@ -1,0 +1,129 @@
+@page
+@model RazorSchool.Web.Pages.Services.DependencyInjectionModel
+@using RazorSchool.Web.Services.Greetings
+@using RazorSchool.Web.Services.Lifetimes
+@using RazorSchool.Web.Services.Files
+@* @inject asks the container for a service directly from the view. *@
+@inject ITransientOperation ViewTransient
+@inject IScopedOperation ViewScoped
+@inject ISingletonOperation ViewSingleton
+@{
+    ViewData["Title"] = "Dependency injection";
+}
+
+<h1>Dependency injection</h1>
+<p class="lead">
+    Classes ask for their dependencies in the constructor; the DI container, configured in
+    <code>Program.cs</code>, creates and hands them over. That keeps classes small, replaceable and testable.
+</p>
+
+<h2 class="h4 mt-4">Service lifetimes, live</h2>
+<p>
+    The same class, <code>Operation</code>, is registered three times with three lifetimes. Each instance gets a random id when
+    it is created. Below, each service is requested in three places during this one request.
+    <strong>Reload the page</strong> and watch which ids change.
+</p>
+
+<div class="table-responsive">
+    <table class="table table-bordered align-middle text-center" data-testid="lifetimes-table">
+        <thead class="table-light">
+            <tr>
+                <th class="text-start">Lifetime</th>
+                <th>Injected into the page model</th>
+                <th>Injected into <code>OperationReporter</code></th>
+                <th>Injected into the view (<code>@@inject</code>)</th>
+                <th class="text-start">Result</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr data-lifetime="transient">
+                <th class="text-start">Transient</th>
+                <td><code>@Model.Transient.OperationId</code></td>
+                <td><code>@Model.Reporter.Transient.OperationId</code></td>
+                <td><code>@ViewTransient.OperationId</code></td>
+                <td class="text-start small">A new object <strong>every time</strong> one is requested.</td>
+            </tr>
+            <tr data-lifetime="scoped">
+                <th class="text-start">Scoped</th>
+                <td><code>@Model.Scoped.OperationId</code></td>
+                <td><code>@Model.Reporter.Scoped.OperationId</code></td>
+                <td><code>@ViewScoped.OperationId</code></td>
+                <td class="text-start small">One object <strong>per request</strong>: same in all three columns, new after a reload.</td>
+            </tr>
+            <tr data-lifetime="singleton">
+                <th class="text-start">Singleton</th>
+                <td><code>@Model.Singleton.OperationId</code></td>
+                <td><code>@Model.Reporter.Singleton.OperationId</code></td>
+                <td><code>@ViewSingleton.OperationId</code></td>
+                <td class="text-start small">One object for the <strong>whole application</strong>: never changes until restart.</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<explain title="Choosing a lifetime" icon="hourglass-split">
+    <ul>
+        <li><strong>Transient</strong> - lightweight, stateless helpers.</li>
+        <li><strong>Scoped</strong> - anything tied to one request. The EF Core <code>DbContext</code> is scoped, and so is every service that uses it
+            (<code>CourseService</code>, <code>FileService</code>, ...).</li>
+        <li><strong>Singleton</strong> - shared, thread-safe state or expensive objects: <code>TimeProvider</code>, the <code>TraceRecorder</code>, caches.</li>
+    </ul>
+    <p class="mb-0">
+        Never inject a scoped service into a singleton (a <em>captive dependency</em>): the singleton would keep one request's
+        <code>DbContext</code> forever. In Development, ASP.NET Core validates scopes and throws at startup if you try.
+    </p>
+</explain>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <h2 class="h4">Keyed services</h2>
+        <p>Two implementations of <code>IGreeter</code>, registered with the keys <code>"formal"</code> and <code>"casual"</code>.
+            The page model receives both with <code>[FromKeyedServices("...")]</code>.</p>
+        <form method="post" asp-page-handler="Greet" class="card card-body">
+            <div class="mb-2">
+                <label asp-for="Name" class="form-label">Your name</label>
+                <input asp-for="Name" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="Style" value="@GreeterKeys.Formal" id="style-formal" />
+                    <label class="form-check-label" for="style-formal">Formal</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" asp-for="Style" value="@GreeterKeys.Casual" id="style-casual" />
+                    <label class="form-check-label" for="style-casual">Casual</label>
+                </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Greet me</button>
+            @if (Model.Greeting is not null)
+            {
+                <div class="alert alert-success mt-3 mb-0" data-testid="greeting">@Model.Greeting</div>
+            }
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h4">The options pattern</h2>
+        <p>
+            Configuration sections bind to typed classes. <code>FileService</code> asks for <code>IOptions&lt;FileUploadOptions&gt;</code>;
+            the values come from the <code>FileUploads</code> section of <code>appsettings.json</code>:
+        </p>
+        <ul class="list-group mb-3">
+            <li class="list-group-item d-flex justify-content-between"><span>MaxFileSizeBytes</span><code>@Model.UploadOptions.MaxFileSizeBytes (@FileValidator.FormatSize(Model.UploadOptions.MaxFileSizeBytes))</code></li>
+            <li class="list-group-item d-flex justify-content-between"><span>AllowedExtensions</span><code>@string.Join(" ", Model.UploadOptions.AllowedExtensions)</code></li>
+            <li class="list-group-item d-flex justify-content-between"><span>StoragePath</span><code>@Model.UploadOptions.StoragePath</code></li>
+        </ul>
+        <p class="small text-body-secondary">
+            <code>.Validate(...)</code> and <code>.ValidateOnStart()</code> in the registration make the app refuse to start with bad settings.
+        </p>
+        <h2 class="h4">Injecting into one handler</h2>
+        <p><code>OnGetServerTime([FromServices] TimeProvider clock)</code> receives a service only when that handler runs:</p>
+        <a class="btn btn-outline-primary" asp-page-handler="ServerTime">Call OnGetServerTime</a>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Services/DependencyInjection.cshtml.cs" />
+<source-view path="Services/Lifetimes/OperationServices.cs" />
+<source-view path="Services/Greetings/Greeters.cs" />
+<source-view path="Services/Files/FileUploadOptions.cs" />
+<source-view path="Infrastructure/ServiceRegistration.cs" />

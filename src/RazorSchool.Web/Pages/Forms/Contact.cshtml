@@ -1,0 +1,107 @@
+@page
+@model RazorSchool.Web.Pages.Forms.ContactModel
+@{
+    ViewData["Title"] = "Forms & validation";
+}
+
+<h1>Forms &amp; validation</h1>
+<p class="lead">
+    A contact form that is validated twice: in the browser for a quick response, and on the server because the
+    browser cannot be trusted. Messages are stored in SQLite and visible to admins.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" novalidate data-testid="contact-form">
+                    @* Only errors that are not tied to a single field (ModelOnly) appear here. *@
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input type="hidden" asp-for="ServerOnly" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Input.Name" class="form-label"></label>
+                            <input asp-for="Input.Name" class="form-control" autocomplete="name" />
+                            <span asp-validation-for="Input.Name" class="small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.Email" class="form-label"></label>
+                            <input asp-for="Input.Email" class="form-control" autocomplete="email" />
+                            <span asp-validation-for="Input.Email" class="small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.Topic" class="form-label"></label>
+                            @* GetEnumSelectList reads the [Display(Name = ...)] attributes of the enum. *@
+                            <select asp-for="Input.Topic" asp-items="Html.GetEnumSelectList<RazorSchool.Web.Models.ContactTopic>()" class="form-select">
+                                <option value="">-- choose a topic --</option>
+                            </select>
+                            <span asp-validation-for="Input.Topic" class="small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Input.Subject" class="form-label"></label>
+                            <input asp-for="Input.Subject" class="form-control" />
+                            <span asp-validation-for="Input.Subject" class="small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Input.Message" class="form-label"></label>
+                            <textarea asp-for="Input.Message" class="form-control" rows="5"></textarea>
+                            <span asp-validation-for="Input.Message" class="small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-4">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-send me-1" aria-hidden="true"></i>Send message</button>
+                        @if (Model.ServerOnly)
+                        {
+                            <a asp-page="/Forms/Contact" class="small">Turn client-side validation back on</a>
+                        }
+                        else
+                        {
+                            <a asp-page="/Forms/Contact" asp-route-serverOnly="true" class="small" data-testid="server-only-link">Try with server-side validation only</a>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <explain title="Things to try" icon="hand-index">
+            <ol class="mb-0">
+                <li>Press <em>Send</em> with an empty form. The errors appear instantly, without a request: that is jQuery Validation in the browser.</li>
+                <li>Choose <em>Technical problem</em> and write a short message. The browser accepts it, the server does not:
+                    that rule lives in <code>IValidatableObject.Validate</code>, which only runs on the server.</li>
+                <li>Use the <em>server-side only</em> link and send an empty form: the same messages, now produced by the server.</li>
+                <li>Send a valid message, then press F5. Nothing is sent twice, thanks to Post/Redirect/Get.</li>
+            </ol>
+        </explain>
+    </div>
+</div>
+
+<explain title="From attribute to error message" icon="diagram-2">
+    <ol>
+        <li><code>ContactInput</code> declares the rules with data annotations: <code>[Required]</code>, <code>[EmailAddress]</code>, <code>[StringLength]</code>.</li>
+        <li><code>&lt;input asp-for="Input.Email"&gt;</code> writes the right <code>name</code>, <code>id</code>, <code>type="email"</code> and
+            <code>data-val-*</code> attributes. <code>&lt;label asp-for&gt;</code> takes its text from <code>[Display(Name = ...)]</code>.</li>
+        <li><code>_ValidationScriptsPartial</code> loads jQuery Validation, which reads those <code>data-val-*</code> attributes.</li>
+        <li>On POST, <code>[BindProperty]</code> binds the form to <code>Input</code> and validates it into <code>ModelState</code>.</li>
+        <li><code>if (!ModelState.IsValid) return Page();</code> shows the form again; <code>asp-validation-for</code> prints each error.</li>
+    </ol>
+    <p class="mb-0">
+        The <code>&lt;form method="post"&gt;</code> tag helper also adds a hidden anti-forgery token that Razor Pages checks on every POST,
+        so another website cannot submit this form on your behalf.
+    </p>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Forms/Contact.cshtml.cs" open="true" />
+<source-view path="Pages/Forms/Contact.cshtml" />
+<source-view path="Services/Contact/ContactService.cs" />
+
+@section Scripts {
+    @if (!Model.ServerOnly)
+    {
+        <partial name="_ValidationScriptsPartial" />
+    }
+}

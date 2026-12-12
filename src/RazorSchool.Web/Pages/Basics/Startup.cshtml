@@ -1,0 +1,96 @@
+@page
+@model RazorSchool.Web.Pages.Basics.StartupModel
+@{
+    ViewData["Title"] = "Program.cs & the pipeline";
+}
+
+<h1>Program.cs &amp; the request pipeline</h1>
+<p class="lead">
+    Every ASP.NET Core application starts in <code>Program.cs</code>. It does four things, always in this order:
+    register services, build the app, describe the middleware pipeline, and run.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <explain title="1. Services: the dependency injection container" icon="box-seam">
+            <p>
+                <code>WebApplication.CreateBuilder(args)</code> creates a builder with configuration, logging and an empty
+                service collection. Everything the app needs is registered there: Razor Pages, the <code>DbContext</code>,
+                Identity, our own services. Later, ASP.NET Core <em>injects</em> them into page models, views and other services.
+            </p>
+            <p class="mb-0">
+                To keep <code>Program.cs</code> short, each concern lives in an extension method in
+                <code>Infrastructure/ServiceRegistration.cs</code>: <code>AddRazorSchoolPages</code>,
+                <code>AddRazorSchoolSecurity</code>, <code>AddRazorSchoolServices</code>, <code>AddRazorSchoolData</code>
+                and <code>AddRazorSchoolTelemetry</code>.
+            </p>
+        </explain>
+
+        <explain title="2. Middleware: the request pipeline" icon="filter-square">
+            <p>Each request passes through the middleware in the order they are added. Each step can act, pass the request on, or answer it directly.</p>
+            <ol class="mb-2">
+                <li><strong>Exception handler</strong> - catches anything thrown further down (lesson 6).</li>
+                <li><strong>Status code pages</strong> - turns an empty 404 into a friendly page.</li>
+                <li><strong>HTTPS redirection</strong> - sends http:// requests to https://.</li>
+                <li><strong>Routing</strong> - decides which endpoint (page) matches the URL.</li>
+                <li><strong>Authentication</strong> - reads the cookie and sets <code>User</code> (lesson 13).</li>
+                <li><strong>Authorization</strong> - checks whether <code>User</code> may reach the endpoint (lesson 14).</li>
+                <li><strong>Endpoint</strong> - the static file or Razor Page that produces the response.</li>
+            </ol>
+            <p class="mb-0">
+                Order matters: authorization placed before authentication would see an anonymous user every time.
+            </p>
+        </explain>
+
+        <explain title="3. Endpoints and 4. Run" icon="play">
+            <p>
+                <code>MapStaticAssets()</code> serves the files in <code>wwwroot</code> with compression and cache-busting
+                fingerprints. <code>MapRazorPages()</code> turns every <code>.cshtml</code> file with an <code>@@page</code>
+                directive into an endpoint. The folder structure becomes the URL: <code>Pages/Basics/Startup.cshtml</code>
+                is served at <code>/Basics/Startup</code>.
+            </p>
+            <p class="mb-0">
+                Before <code>RunAsync()</code> starts the Kestrel web server, the app applies EF Core migrations and
+                seeds sample data (<code>Data/DbInitializer.cs</code>).
+            </p>
+        </explain>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>This running app</div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between"><span>Environment</span><code data-testid="environment">@Model.EnvironmentName</code></li>
+                <li class="list-group-item d-flex justify-content-between"><span>Application</span><code>@Model.ApplicationName</code></li>
+                <li class="list-group-item d-flex justify-content-between"><span>SQLite file</span><code>@Model.DatabaseFile</code></li>
+                <li class="list-group-item">
+                    <div>Applied migrations</div>
+                    @foreach (var migration in Model.AppliedMigrations)
+                    {
+                        <code class="d-block small">@migration</code>
+                    }
+                </li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-sliders me-2" aria-hidden="true"></i>Configuration sources (last one wins)</div>
+            <ol class="list-group list-group-flush list-group-numbered">
+                @foreach (var source in Model.ConfigurationSources)
+                {
+                    <li class="list-group-item small">@source</li>
+                }
+            </ol>
+            <div class="card-body small text-body-secondary">
+                <code>appsettings.json</code> holds the defaults, <code>appsettings.Development.json</code> overrides them
+                on a developer machine, environment variables and command-line arguments override both.
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Program.cs" open="true" />
+<source-view path="Infrastructure/ServiceRegistration.cs" />
+<source-view path="Data/DbInitializer.cs" />
+<source-view path="Pages/Basics/Startup.cshtml.cs" />

@@ -1,0 +1,44 @@
+@page
+@model RazorSchool.Web.Pages.Members.MyCoursesModel
+@{
+    ViewData["Title"] = "My courses";
+}
+
+<h1>My courses</h1>
+
+@if (Model.Courses.Count == 0)
+{
+    <div class="alert alert-info" data-testid="no-courses">
+        You have not enrolled in any course yet. <a asp-page="/Courses/Index">Browse the catalog</a> and press <em>Enroll</em>.
+    </div>
+}
+else
+{
+    <table class="table align-middle" data-testid="my-courses">
+        <thead><tr><th>Course</th><th>Level</th><th class="text-end">Hours</th><th>Enrolled on</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var course in Model.Courses)
+            {
+                <tr>
+                    <td><a asp-page="/Courses/Details" asp-route-id="@course.CourseId">@course.Title</a></td>
+                    <td><level-badge level="@course.Level" /></td>
+                    <td class="text-end">@course.DurationHours</td>
+                    <td>@course.EnrolledAtUtc.ToString("d MMM yyyy")</td>
+                    <td class="text-end">
+                        <form method="post" asp-page-handler="Leave" asp-route-courseId="@course.CourseId">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Leave</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<explain title="Data that belongs to the user">
+    The list is loaded with <code>ListForUserAsync(User.GetRequiredUserId())</code>. The user id always comes from the
+    authentication cookie, never from the URL or the form, so nobody can see or change another member's enrollments by
+    editing a number in the address bar.
+</explain>
+
+<source-view path="Pages/Members/MyCourses.cshtml.cs" />

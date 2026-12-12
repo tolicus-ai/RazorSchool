@@ -1,0 +1,153 @@
+@page
+@model RazorSchool.Web.Pages.Forms.InputControlsModel
+@using RazorSchool.Web.Pages.Forms
+@{
+    ViewData["Title"] = "Input controls & model binding";
+}
+
+<h1>Input controls &amp; model binding</h1>
+<p class="lead">
+    Build a study plan with one of every common input type. When you submit, the page shows what the browser
+    sent (plain text name/value pairs) next to what model binding turned it into (typed C# values).
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" class="card" novalidate data-testid="plan-form">
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="Input.PlanName" class="form-label"></label>
+                        <input asp-for="Input.PlanName" class="form-control" placeholder="My Razor journey" />
+                        <span asp-validation-for="Input.PlanName" class="small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Input.Age" class="form-label"></label>
+                        @* int -> type="number" automatically *@
+                        <input asp-for="Input.Age" class="form-control" />
+                        <span asp-validation-for="Input.Age" class="small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.StartDate" class="form-label"></label>
+                        @* DateOnly -> type="date" automatically *@
+                        <input asp-for="Input.StartDate" class="form-control" />
+                        <span asp-validation-for="Input.StartDate" class="small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.FirstCourseId" class="form-label"></label>
+                        <select asp-for="Input.FirstCourseId" asp-items="Model.CourseOptions" class="form-select">
+                            <option value="">-- no preference --</option>
+                        </select>
+                    </div>
+
+                    <fieldset class="col-md-6">
+                        <legend class="form-label fs-6">Level</legend>
+                        @foreach (var level in Enum.GetValues<CourseLevel>())
+                        {
+                            <div class="form-check">
+                                @* Radio buttons: same name, different values. *@
+                                <input class="form-check-input" type="radio" asp-for="Input.Level" value="@level" id="level-@level" />
+                                <label class="form-check-label" for="level-@level">@level</label>
+                            </div>
+                        }
+                        <span asp-validation-for="Input.Level" class="small"></span>
+                    </fieldset>
+
+                    <fieldset class="col-md-6">
+                        <legend class="form-label fs-6">Topics</legend>
+                        @foreach (var topic in InputControlsModel.AvailableTopics)
+                        {
+                            <div class="form-check">
+                                @* Check boxes sharing the name "Input.Topics" bind to List<string>. *@
+                                <input class="form-check-input" type="checkbox" name="Input.Topics" value="@topic" id="topic-@topic.Replace(" ", "")"
+                                       checked="@Model.Input.Topics.Contains(topic)" />
+                                <label class="form-check-label" for="topic-@topic.Replace(" ", "")">@topic</label>
+                            </div>
+                        }
+                    </fieldset>
+
+                    <div class="col-12">
+                        <label asp-for="Input.HoursPerWeek" class="form-label">
+                            Hours per week: <output id="hours-output">@Model.Input.HoursPerWeek</output>
+                        </label>
+                        <input asp-for="Input.HoursPerWeek" type="range" min="1" max="40" class="form-range"
+                               oninput="document.getElementById('hours-output').value = this.value" />
+                    </div>
+
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            @* bool -> check box plus a hidden "false" field, so unticked still posts a value. *@
+                            <input asp-for="Input.Newsletter" class="form-check-input" role="switch" />
+                            <label asp-for="Input.Newsletter" class="form-check-label"></label>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label asp-for="Input.Notes" class="form-label"></label>
+                        <textarea asp-for="Input.Notes" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Input.Notes" class="small"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button type="submit" class="btn btn-primary">Submit plan</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        @if (Model.Submitted)
+        {
+            <div class="card border-success mb-4" data-testid="binding-result">
+                <div class="card-header bg-success-subtle"><i class="bi bi-check2-circle me-2" aria-hidden="true"></i>Model binding result (C# values)</div>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr><th>PlanName</th><td>@Model.Input.PlanName</td><td class="text-body-secondary">string</td></tr>
+                        <tr><th>Age</th><td>@Model.Input.Age</td><td class="text-body-secondary">int</td></tr>
+                        <tr><th>StartDate</th><td>@Model.Input.StartDate?.ToString("D")</td><td class="text-body-secondary">DateOnly?</td></tr>
+                        <tr><th>Level</th><td>@Model.Input.Level</td><td class="text-body-secondary">CourseLevel?</td></tr>
+                        <tr><th>FirstCourseId</th><td>@(Model.Input.FirstCourseId?.ToString() ?? "null") <small class="text-body-secondary">@Model.CourseTitle(Model.Input.FirstCourseId)</small></td><td class="text-body-secondary">int?</td></tr>
+                        <tr><th>Topics</th><td>[@string.Join(", ", Model.Input.Topics)] (@Model.Input.Topics.Count)</td><td class="text-body-secondary">List&lt;string&gt;</td></tr>
+                        <tr><th>HoursPerWeek</th><td>@Model.Input.HoursPerWeek</td><td class="text-body-secondary">int</td></tr>
+                        <tr><th>Newsletter</th><td>@Model.Input.Newsletter</td><td class="text-body-secondary">bool</td></tr>
+                        <tr><th>Notes</th><td>@Model.Input.Notes</td><td class="text-body-secondary">string?</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.RawForm.Count > 0)
+        {
+            <div class="card mb-4">
+                <div class="card-header"><i class="bi bi-envelope-open me-2" aria-hidden="true"></i>What the browser sent (form fields)</div>
+                <table class="table table-sm mb-0 small">
+                    <tbody>
+                        @foreach (var field in Model.RawForm)
+                        {
+                            <tr><td><code>@field.Key</code></td><td>@field.Value</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <explain title="How model binding works" icon="link-45deg">
+            <ul class="mb-0">
+                <li>Each field's <code>name</code> (written by <code>asp-for</code>) is a path: <code>Input.StartDate</code> sets <code>Input.StartDate</code>.</li>
+                <li>Strings are converted to the property type: <code>"2026-12-11"</code> becomes a <code>DateOnly</code>, <code>"Beginner"</code> a <code>CourseLevel</code>.</li>
+                <li>Repeated names (<code>Input.Topics</code> twice) fill a collection.</li>
+                <li>An unticked check box sends nothing, so <code>asp-for</code> on a <code>bool</code> adds a hidden <code>false</code> field.</li>
+                <li>Values that cannot be converted become <code>ModelState</code> errors instead of exceptions.</li>
+            </ul>
+        </explain>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Forms/InputControls.cshtml.cs" />
+<source-view path="Pages/Forms/InputControls.cshtml" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

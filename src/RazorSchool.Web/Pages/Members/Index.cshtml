@@ -1,0 +1,60 @@
+@page
+@model RazorSchool.Web.Pages.Members.IndexModel
+@{
+    ViewData["Title"] = "Members area";
+}
+
+<h1 data-testid="members-welcome">Welcome, @Model.DisplayName!</h1>
+<p class="lead">
+    This is a private page. Sign out and try to open <code>/Members</code> again: you will be sent to the sign-in page.
+    @if (Model.MemberSinceUtc is { } since)
+    {
+        <span class="d-block small text-body-secondary mt-1">Member since @since.ToString("d MMMM yyyy").</span>
+    }
+</p>
+
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4">
+    <div class="col">
+        <a class="card h-100 text-decoration-none lesson-card" asp-page="MyCourses">
+            <div class="card-body">
+                <div class="stat-value">@Model.CourseCount</div>
+                <div class="text-body">My courses</div>
+                <small class="text-body-secondary">Courses you enrolled in</small>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="card h-100 text-decoration-none lesson-card" asp-page="Files/Index">
+            <div class="card-body">
+                <div class="stat-value">@Model.FileCount</div>
+                <div class="text-body">My files</div>
+                <small class="text-body-secondary">Upload and download files (lesson 16)</small>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="card h-100 text-decoration-none lesson-card" asp-page="Profile">
+            <div class="card-body">
+                <div class="stat-value"><i class="bi bi-person-gear" aria-hidden="true"></i></div>
+                <div class="text-body">My profile</div>
+                <small class="text-body-secondary">Change your display name, see your claims</small>
+            </div>
+        </a>
+    </div>
+</div>
+
+<explain title="How this page is protected" icon="person-badge">
+    <ul class="mb-0">
+        <li><code>IndexModel</code> has no <code>[Authorize]</code> attribute. <code>AuthorizeFolder("/Members", Policies.Members)</code>
+            in <code>ServiceRegistration.cs</code> protects every page in <code>Pages/Members</code>, including the sub-folder <code>Files</code>.</li>
+        <li>The policy runs <em>before</em> the page model is created. Anonymous visitors never reach <code>OnGetAsync</code>,
+            so <code>User.GetRequiredUserId()</code> is safe to call.</li>
+        <li>Your display name and "member since" date come from <em>claims</em> stored in the cookie at sign-in
+            (<code>AppClaimsPrincipalFactory</code>), so showing them costs no database query.</li>
+        <li>Every query filters by the current user's id: members only ever see their own courses and files.</li>
+    </ul>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Members/Index.cshtml.cs" />
+<source-view path="Security/ClaimsPrincipalExtensions.cs" />

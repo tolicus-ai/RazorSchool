@@ -1,0 +1,80 @@
+@page
+@model RazorSchool.Web.Pages.Basics.ErrorsModel
+@{
+    ViewData["Title"] = "Error handling";
+}
+
+<h1>Error handling</h1>
+<p class="lead">
+    Two kinds of things go wrong: code throws an exception, or a request ends with an error status
+    such as 404. ASP.NET Core has a middleware for each.
+</p>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-question-octagon me-2" aria-hidden="true"></i>Status codes</div>
+            <div class="card-body">
+                <p>These requests end with an error status and an empty body. <code>UseStatusCodePagesWithReExecute</code> renders <code>/StatusCode</code> for them.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-outline-primary" href="/this/page/does/not/exist" data-testid="link-404">A missing page (404)</a>
+                    <a class="btn btn-outline-primary" asp-page-handler="Status" asp-route-code="418">StatusCode(418)</a>
+                    <a class="btn btn-outline-primary" asp-page-handler="Status" asp-route-code="503">StatusCode(503)</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-lightning me-2" aria-hidden="true"></i>Unhandled exceptions</div>
+            <div class="card-body">
+                <p>
+                    This button posts to a handler that throws an <code>InvalidOperationException</code>.
+                    @if (Model.IsDevelopment)
+                    {
+                        <span>You are in <strong>Development</strong>, so you will see the developer exception page with the full stack trace.</span>
+                    }
+                    else
+                    {
+                        <span>You are not in Development, so you will see the friendly <code>/Error</code> page with a trace id.</span>
+                    }
+                </p>
+                <form method="post" asp-page-handler="Throw">
+                    <button class="btn btn-danger" type="submit" data-testid="throw-button">Throw an exception</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4"></div>
+<explain title="The pieces in Program.cs" icon="list-check">
+    <ul>
+        <li>
+            <strong>Developer exception page</strong> - on automatically in the Development environment. Great for you,
+            dangerous for production: it shows code, headers and configuration.
+        </li>
+        <li>
+            <strong><code>app.UseExceptionHandler("/Error")</code></strong> - used everywhere else. Catches the exception,
+            logs it with its trace id, clears the response and re-executes the request against the <code>/Error</code> page.
+        </li>
+        <li>
+            <strong><code>app.UseStatusCodePagesWithReExecute("/StatusCode", "?code={0}")</code></strong> - for responses
+            that have an error status but no body. Re-execution (rather than a redirect) keeps the original URL and status code.
+        </li>
+        <li>
+            Inside your own code, prefer returning a result (<code>NotFound()</code>, <code>BadRequest()</code>) to throwing.
+            Exceptions are for situations you did not expect.
+        </li>
+    </ul>
+</explain>
+
+<explain title="Try it in Production mode" icon="terminal" variant="secondary">
+    Run <code>dotnet run --environment Production</code> (or set <code>ASPNETCORE_ENVIRONMENT=Production</code>)
+    and press the red button again: you get the friendly error page instead of the stack trace.
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Basics/Errors.cshtml.cs" />
+<source-view path="Pages/Error.cshtml.cs" />
+<source-view path="Pages/StatusCode.cshtml.cs" />

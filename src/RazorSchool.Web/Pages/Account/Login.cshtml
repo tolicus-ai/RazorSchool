@@ -1,0 +1,85 @@
+@page
+@model RazorSchool.Web.Pages.Account.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <h1>Sign in</h1>
+        @if (!string.IsNullOrEmpty(Model.ReturnUrl))
+        {
+            <div class="alert alert-info small" data-testid="return-url-notice">
+                <i class="bi bi-lock me-1" aria-hidden="true"></i>The page <code>@Model.ReturnUrl</code> requires you to sign in.
+            </div>
+        }
+
+        <form method="post" class="card card-body" novalidate data-testid="login-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <div class="mb-3">
+                <label asp-for="Input.Email" class="form-label"></label>
+                <input asp-for="Input.Email" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Input.Email" class="small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Password" class="form-label"></label>
+                <input asp-for="Input.Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Input.Password" class="small"></span>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Input.RememberMe" class="form-check-input" />
+                <label asp-for="Input.RememberMe" class="form-check-label"></label>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            <p class="small text-center mt-3 mb-0">No account yet? <a asp-page="Register" asp-route-returnUrl="@Model.ReturnUrl">Register</a></p>
+        </form>
+
+        @if (Model.DemoAccounts.Count > 0)
+        {
+            <div class="card mt-4 border-warning" data-testid="demo-accounts">
+                <div class="card-header bg-warning-subtle"><i class="bi bi-key me-2" aria-hidden="true"></i>Demo accounts (Development only)</div>
+                <table class="table table-sm mb-0 small">
+                    <thead><tr><th>Role</th><th>E-mail</th><th>Password</th></tr></thead>
+                    <tbody>
+                        @foreach (var account in Model.DemoAccounts)
+                        {
+                            <tr><td>@account.Role</td><td><code>@account.Email</code></td><td><code>@account.Password</code></td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-7">
+        <explain title="What happens when you sign in" icon="box-arrow-in-right">
+            <ol>
+                <li><code>SignInManager.PasswordSignInAsync</code> finds the user, verifies the password against the stored hash and
+                    counts failures for the lockout.</li>
+                <li>On success it creates the <code>ClaimsPrincipal</code> and the cookie middleware writes it to the
+                    <code>RazorSchool.Auth</code> cookie: encrypted with ASP.NET Core Data Protection, <code>HttpOnly</code> so JavaScript cannot read it.</li>
+                <li><code>LocalRedirect(ReturnUrl)</code> sends you back where you came from, but only to a URL on this site.
+                    Redirecting to any URL from the query string would be an <em>open redirect</em> vulnerability.</li>
+            </ol>
+            <p class="mb-0">
+                The error message does not say whether the e-mail or the password was wrong, so attackers cannot find out which
+                accounts exist. Signing out is a POST form in the navigation bar (<code>/Account/Logout</code>).
+            </p>
+        </explain>
+        <explain title="How did I get here?" icon="signpost" variant="secondary">
+            When an anonymous user requests a protected page, authorization fails and the cookie handler <em>challenges</em>:
+            it redirects to <code>LoginPath</code> (configured in <code>ConfigureApplicationCookie</code>) and adds
+            <code>?ReturnUrl=/the/page</code>. Signed-in users without permission are sent to <code>AccessDeniedPath</code> instead.
+        </explain>
+    </div>
+</div>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Account/Login.cshtml.cs" />
+<source-view path="Pages/Account/Logout.cshtml.cs" />
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

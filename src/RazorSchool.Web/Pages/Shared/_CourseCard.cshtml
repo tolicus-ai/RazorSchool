@@ -1,0 +1,22 @@
+@model RazorSchool.Web.Services.Courses.CourseListItem
+@* A partial view: a reusable piece of markup with its own model.
+   Used by the course catalog, the Layouts lesson and the dynamic search. *@
+<div class="card h-100 course-card" data-testid="course-card">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h3 class="h6 card-title mb-0">
+                <a asp-page="/Courses/Details" asp-route-id="@Model.Id" class="stretched-link text-decoration-none">@Model.Title</a>
+            </h3>
+            <level-badge level="@Model.Level" />
+        </div>
+        <p class="card-text small text-body-secondary">@Model.Summary</p>
+    </div>
+    <div class="card-footer small text-body-secondary d-flex justify-content-between">
+        <span><i class="bi bi-clock me-1" aria-hidden="true"></i>@Model.DurationHours h</span>
+        <span><i class="bi bi-people me-1" aria-hidden="true"></i>@Model.EnrollmentCount enrolled</span>
+        @if (!Model.IsPublished)
+        {
+            <span class="badge text-bg-secondary">Draft</span>
+        }
+    </div>
+</div>

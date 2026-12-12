@@ -1,0 +1,89 @@
+@page
+@model RazorSchool.Web.Pages.Basics.LayoutsModel
+@{
+    ViewData["Title"] = "Layouts, partials & view components";
+}
+
+<h1>Layouts, partials &amp; view components</h1>
+<p class="lead">
+    Three ways to avoid copying markup: a <strong>layout</strong> wraps every page, a <strong>partial</strong>
+    is a reusable fragment, and a <strong>view component</strong> is a fragment with its own logic.
+</p>
+
+<h2 class="h4 mt-4">Layouts and sections</h2>
+<p>
+    The navigation bar, footer and the lesson banner above are not in this file. They come from
+    <code>Pages/Shared/_Layout.cshtml</code>. <code>Pages/_ViewStart.cshtml</code> runs before every page and sets
+    <code>Layout = "_Layout"</code>; the layout calls <code>@@RenderBody()</code> where the page content goes.
+</p>
+<p>
+    This page also defines a <strong>section</strong> named <code>Aside</code>. The layout checks
+    <code>IsSectionDefined("Aside")</code> and, when it is there, switches to two columns and renders it with
+    <code>@@RenderSectionAsync("Aside")</code>. That is the box on the right (or below, on small screens).
+</p>
+
+<h2 class="h4 mt-4">Partial views</h2>
+<p>
+    Each card below is rendered by <code>&lt;partial name="_CourseCard" model="course" /&gt;</code>.
+    The same partial draws the course catalog and the live search results in lesson 18.
+</p>
+<div class="row row-cols-1 row-cols-md-3 g-3 mb-4" data-testid="featured-courses">
+    @foreach (var course in Model.FeaturedCourses)
+    {
+        <div class="col">
+            <partial name="_CourseCard" model="course" />
+        </div>
+    }
+</div>
+
+<h2 class="h4 mt-4">View components</h2>
+<p>
+    A partial only displays the model it is given. A view component fetches its own data: the class
+    <code>SiteStatsViewComponent</code> asks <code>ISiteStatsService</code> for the numbers and renders
+    <code>Pages/Shared/Components/SiteStats/Default.cshtml</code>.
+</p>
+<vc:site-stats />
+
+<explain title="Which one should I use?" icon="question-circle">
+    <table class="table table-sm mb-0">
+        <thead>
+            <tr><th>Tool</th><th>Use it for</th><th>Example here</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Layout</td><td>The page frame shared by many pages</td><td><code>_Layout.cshtml</code></td></tr>
+            <tr><td>Section</td><td>A hole in the layout that a page may fill</td><td><code>Aside</code>, <code>Scripts</code></td></tr>
+            <tr><td>Partial</td><td>Repeated markup, data passed in</td><td><code>_CourseCard</code>, <code>_Pager</code></td></tr>
+            <tr><td>View component</td><td>A widget that loads its own data</td><td><code>SiteStats</code>, <code>LessonPager</code></td></tr>
+        </tbody>
+    </table>
+</explain>
+
+<explain title="Other special files" icon="folder2-open" variant="secondary">
+    <ul class="mb-0">
+        <li><code>_ViewImports.cshtml</code>: <code>@@using</code> and <code>@@addTagHelper</code> lines applied to every page in the folder.</li>
+        <li><code>_ViewStart.cshtml</code>: code that runs before each page, typically setting the layout.</li>
+        <li>Files starting with <code>_</code> are never served as pages, even without <code>@@page</code>.</li>
+    </ul>
+</explain>
+
+<h2 class="h5 mt-4">Source</h2>
+<source-view path="Pages/Shared/_Layout.cshtml" />
+<source-view path="Pages/_ViewStart.cshtml" />
+<source-view path="Pages/_ViewImports.cshtml" />
+<source-view path="Pages/Shared/_CourseCard.cshtml" />
+<source-view path="ViewComponents/SiteStatsViewComponent.cs" />
+<source-view path="Pages/Shared/Components/SiteStats/Default.cshtml" />
+<source-view path="Pages/Basics/Layouts.cshtml" />
+
+@section Aside {
+    <div class="card border-primary sticky-lg-top" style="top: 1rem" data-testid="aside-section">
+        <div class="card-header bg-primary-subtle"><i class="bi bi-layout-sidebar-reverse me-2" aria-hidden="true"></i>I am the Aside section</div>
+        <div class="card-body small">
+            <p>This box is written at the bottom of <code>Layouts.cshtml</code> inside:</p>
+            <pre class="demo-code"><code>@@section Aside {
+    ...
+}</code></pre>
+            <p class="mb-0 mt-2">The layout decides <em>where</em> it appears. Pages that do not define it get the normal one-column layout.</p>
+        </div>
+    </div>
+}

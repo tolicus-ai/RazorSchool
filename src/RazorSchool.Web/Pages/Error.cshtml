@@ -1,0 +1,27 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="text-center py-4">
+    <i class="bi bi-bug display-1 text-danger" aria-hidden="true"></i>
+    <h1 class="text-danger mt-3">Something went wrong</h1>
+    <p class="lead">An error occurred while processing your request@(Model.OriginalPath is null ? "" : $" to {Model.OriginalPath}").</p>
+    <p>
+        If you contact support, quote this trace id:<br />
+        <code class="fs-5" data-testid="error-trace-id">@Model.TraceId</code>
+    </p>
+    <a class="btn btn-primary" asp-page="/Index">Back to the home page</a>
+</div>
+
+<explain title="How this page works">
+    <p>
+        Outside Development, <code>app.UseExceptionHandler("/Error")</code> catches unhandled exceptions,
+        logs them, and re-runs the request against this page. The user sees a friendly message; the details
+        stay in the logs, linked by the trace id shown above.
+    </p>
+    <p>In Development you get the <em>developer exception page</em> instead, with the stack trace and request details.</p>
+</explain>
+
+<source-view path="Pages/Error.cshtml.cs" />

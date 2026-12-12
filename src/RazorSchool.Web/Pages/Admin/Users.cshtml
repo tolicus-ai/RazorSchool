@@ -1,0 +1,62 @@
+@page
+@model RazorSchool.Web.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Users";
+    var currentUserId = User.GetRequiredUserId();
+}
+
+<h1>Users</h1>
+
+<div class="table-responsive">
+    <table class="table align-middle" data-testid="users-table">
+        <thead>
+            <tr><th>Display name</th><th>E-mail</th><th>Registered</th><th>Roles</th><th class="text-end"></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.Users)
+            {
+                <tr>
+                    <td>@user.DisplayName</td>
+                    <td><code>@user.Email</code></td>
+                    <td>@user.RegisteredAtUtc.ToString("d MMM yyyy")</td>
+                    <td>
+                        <span class="badge text-bg-secondary">Member</span>
+                        @if (user.IsAdmin)
+                        {
+                            <span class="badge text-bg-primary">Admin</span>
+                        }
+                        @if (user.IsLockedOut)
+                        {
+                            <span class="badge text-bg-danger">Locked out</span>
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (user.Id != currentUserId)
+                        {
+                            <form method="post" asp-page-handler="ToggleAdmin" asp-route-id="@user.Id">
+                                <button type="submit" class="btn btn-sm @(user.IsAdmin ? "btn-outline-danger" : "btn-outline-primary")">
+                                    @(user.IsAdmin ? "Remove admin" : "Make admin")
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="small text-body-secondary">(you)</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<explain title="Managing roles with UserManager" icon="people">
+    <ul class="mb-0">
+        <li><code>UserManager&lt;ApplicationUser&gt;</code> is Identity's service for users: find, create, update, roles, passwords, lockout.</li>
+        <li><code>AddToRoleAsync</code> / <code>RemoveFromRoleAsync</code> change the <code>AspNetUserRoles</code> table.</li>
+        <li>This page model also carries <code>[Authorize(Roles = Roles.Admin)]</code>. Conventions and attributes are combined, so both checks apply.</li>
+        <li>An admin cannot remove their own role: a simple guard against locking everybody out.</li>
+    </ul>
+</explain>
+
+<source-view path="Pages/Admin/Users.cshtml.cs" />

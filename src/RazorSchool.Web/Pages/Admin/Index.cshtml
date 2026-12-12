@@ -1,0 +1,66 @@
+@page
+@model RazorSchool.Web.Pages.Admin.IndexModel
+@{
+    ViewData["Title"] = "Admin dashboard";
+}
+
+<h1 data-testid="admin-dashboard">Admin dashboard</h1>
+<p class="lead">Only users in the <code>Admin</code> role can see this page. Members get "access denied", visitors the sign-in page.</p>
+
+<vc:site-stats />
+
+<div class="row row-cols-1 row-cols-md-3 g-3 my-4">
+    <div class="col">
+        <a class="card h-100 text-decoration-none lesson-card" asp-page="Courses/Index">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Courses</h2>
+                <p class="small text-body-secondary mb-0">Create, edit and delete courses (lesson 10).</p>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="card h-100 text-decoration-none lesson-card" asp-page="Users">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-people me-2" aria-hidden="true"></i>Users</h2>
+                <p class="small text-body-secondary mb-0">See all accounts and manage the Admin role.</p>
+            </div>
+        </a>
+    </div>
+    <div class="col">
+        <a class="card h-100 text-decoration-none lesson-card" asp-page="Messages">
+            <div class="card-body">
+                <h2 class="h5"><i class="bi bi-envelope me-2" aria-hidden="true"></i>Messages</h2>
+                <p class="small text-body-secondary mb-0">Read what visitors sent through the contact form.</p>
+            </div>
+        </a>
+    </div>
+</div>
+
+<h2 class="h5">Latest contact messages</h2>
+@if (Model.LatestMessages.Count == 0)
+{
+    <p class="text-body-secondary">No messages yet. Send one from the <a asp-page="/Forms/Contact">contact form</a>.</p>
+}
+else
+{
+    <ul class="list-group mb-4">
+        @foreach (var message in Model.LatestMessages)
+        {
+            <li class="list-group-item">
+                <strong>@message.Subject</strong> <span class="text-body-secondary small">from @message.Name, @message.CreatedAtUtc.ToString("g")</span>
+            </li>
+        }
+    </ul>
+}
+
+<explain title="Role-based authorization" icon="speedometer2">
+    <p>
+        The policy <code>AdminOnly</code> is <code>policy.RequireRole("Admin")</code>. Roles are stored in the
+        <code>AspNetUserRoles</code> table and copied into the cookie as claims at sign-in, so the check costs no database query.
+    </p>
+    <p class="mb-0">
+        Because roles live in the cookie, a user who is made admin (see <em>Users</em>) only gets the new rights after signing in again.
+    </p>
+</explain>
+
+<source-view path="Pages/Admin/Index.cshtml.cs" />

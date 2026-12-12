@@ -1,0 +1,98 @@
+@using System.Diagnostics
+@{
+    var currentPage = ViewContext.RouteData.Values["page"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - RazorSchool</title>
+    @* Files in wwwroot/lib are restored by LibMan from libman.json. *@
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/highlightjs/styles/github.min.css" />
+    @* asp-append-version adds a hash of the file to the URL, so browsers never cache an old copy. *@
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header>
+        <nav class="navbar navbar-expand-xl navbar-dark bg-school shadow-sm" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-page="/Index">
+                    <i class="bi bi-mortarboard-fill me-1" aria-hidden="true"></i> RazorSchool
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto text-nowrap">
+                        @* The menu is generated from the lesson catalog: one dropdown per section. *@
+                        @foreach (var group in LessonCatalog.BySection())
+                        {
+                            var isActive = group.Any(l => currentPage is not null && l.Covers(currentPage));
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle @(isActive ? "active" : null)" href="#" role="button"
+                                   data-bs-toggle="dropdown" aria-expanded="false">@group.Key</a>
+                                <ul class="dropdown-menu">
+                                    @foreach (var lesson in group)
+                                    {
+                                        <li>
+                                            <a class="dropdown-item" asp-page="@lesson.PagePath">
+                                                <span class="text-body-secondary me-1">@lesson.Number.</span> @lesson.Title
+                                                @if (lesson.Access != LessonAccess.Public)
+                                                {
+                                                    <i class="bi bi-lock-fill text-warning ms-1" title="@lesson.Access only" aria-label="@lesson.Access only"></i>
+                                                }
+                                            </a>
+                                        </li>
+                                    }
+                                </ul>
+                            </li>
+                        }
+                        <li class="nav-item">
+                            <a class="nav-link" asp-page="/Courses/Index">Courses</a>
+                        </li>
+                    </ul>
+                    <partial name="_LoginPartial" />
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="container flex-grow-1 py-4">
+        @await Component.InvokeAsync("LessonPager", new { header = true })
+        <partial name="_StatusMessage" />
+
+        @* A page may define an "Aside" section; the layout then switches to a two-column grid. *@
+        @if (IsSectionDefined("Aside"))
+        {
+            <div class="row g-4">
+                <div class="col-lg-8">@RenderBody()</div>
+                <aside class="col-lg-4">@await RenderSectionAsync("Aside")</aside>
+            </div>
+        }
+        else
+        {
+            @RenderBody()
+        }
+
+        @await Component.InvokeAsync("LessonPager")
+    </main>
+
+    <footer class="border-top bg-body-tertiary py-3 mt-auto">
+        <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
+            <span>RazorSchool &middot; a Razor Pages tutorial &middot; .NET @Environment.Version</span>
+            <span>Trace id of this request: <code data-testid="trace-id">@(Activity.Current?.TraceId.ToHexString() ?? "none")</code></span>
+        </div>
+    </footer>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/highlightjs/highlight.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @* Pages add their own scripts here with @section Scripts { ... } *@
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

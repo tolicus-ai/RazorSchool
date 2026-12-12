@@ -1,0 +1,23 @@
+@page "{id:int}"
+@model RazorSchool.Web.Pages.Admin.Courses.EditModel
+@{
+    ViewData["Title"] = "Edit course";
+}
+
+<h1>Edit course</h1>
+
+<form method="post" class="card" novalidate data-testid="course-form">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        <partial name="_CourseForm" for="Input" />
+    </div>
+    <div class="card-footer d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Save changes</button>
+        <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+        <a asp-page="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger ms-auto">Delete</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
